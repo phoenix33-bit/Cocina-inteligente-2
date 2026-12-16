@@ -765,9 +765,9 @@ async function checkRemote(){
  try{const revision=await getRevision();if(epoch!==cloudEpoch)return;
    if(!cloudReady){await refreshCloud();return}
    if(revision!==lastRevision){if(!remoteRefreshNeeded)remoteChange()}
-   else if(!remoteRefreshNeeded){cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole)}
+   else if(!remoteRefreshNeeded){clearRemoteBanner();cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole)}
    if(window.kitchenUserRole==='admin')await loadAccessPanel();
- }catch(e){if(epoch===cloudEpoch){if(e.accessDenied)window.kitchenAccessDenied?.(e.message);else cloudStatus('Nube: sin conexión · comprobación pendiente')}}
+ }catch(e){if(epoch===cloudEpoch){if(e.accessDenied)window.kitchenAccessDenied?.(e.message);else {cloudStatus('Nube: sin conexión · comprobación pendiente');$('cloudReload').style.display='inline-block'}}}
  finally{if(epoch===cloudEpoch)pollBusy=false}
 }
 function cloudStatus(message){$('cloudStatus').textContent=message}
@@ -925,7 +925,7 @@ $('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',
 $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDashboard();renderStock();renderProducts();renderHistory();renderAnalysis();micUI();staleCheck();renderInbox();renderDashboard();renderRecipes();syncClr();updProg();
 ['recipes','inbox'].forEach(t=>{const el=document.querySelector('nav button[data-tab="'+t+'"]');el.disabled=true;el.title='Pendiente de integración'});$('micBtn').disabled=true;document.querySelectorAll('.fab').forEach(el=>el.style.display='none');$('checkFilter').disabled=true;$('anPdf').disabled=true;document.querySelector('main').inert=true;setBusyUI();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
 /* Supabase Auth — v0.9 Test: acceso, invitación y recuperación de contraseña. */
 (function(){

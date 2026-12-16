@@ -8,7 +8,7 @@ function envKey(plural: string, legacy: string): string {
 const url = Deno.env.get("SUPABASE_URL") || "";
 const secret = envKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
 const publishable = envKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
-const redirect = Deno.env.get("KITCHEN_V09_REDIRECT_URL") || "";
+const redirect = Deno.env.get("KITCHEN_V09_REDIRECT_URL") || "https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html";
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(url, secret, options);
 const headers = {

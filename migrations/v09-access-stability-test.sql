@@ -247,7 +247,7 @@ BEGIN
   VALUES ('create','inventory_snapshot',v_id::text,'Conteo independiente guardado',v_user);
   RETURN v_id;
 END;
-$function$
+$function$;
 
 -- Active product names are unique (case and surrounding whitespace ignored).
 create unique index kitchen_v09_unique_active_product_name on public.products(lower(btrim(name))) where is_active;

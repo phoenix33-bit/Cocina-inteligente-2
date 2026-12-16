@@ -1,0 +1,95 @@
+import { createClient } from "npm:@supabase/supabase-js@2.89.0";
+
+// All privileged credentials are injected by Supabase, never sent to the browser.
+function envKey(plural: string, legacy: string): string {
+  try { const key = JSON.parse(Deno.env.get(plural) || "{}").default; if (key) return key; } catch { /* use legacy */ }
+  return Deno.env.get(legacy) || "";
+}
+const url = Deno.env.get("SUPABASE_URL") || "";
+const secret = envKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+const publishable = envKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
+const redirect = Deno.env.get("KITCHEN_V09_REDIRECT_URL") || "";
+const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const admin = createClient(url, secret, options);
+const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+};
+function reply(body: object, status = 200) { return new Response(JSON.stringify(body), { status, headers }); }
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function notifyAdmin(id: string) {
+  const apiKey = Deno.env.get("KITCHEN_NOTIFY_RESEND_KEY");
+  const to = Deno.env.get("KITCHEN_NOTIFY_TO");
+  const from = Deno.env.get("KITCHEN_NOTIFY_FROM");
+  let status = "not_configured";
+  if (apiKey && to && from) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [to], subject: "Kitchen Stock Control: nueva solicitud de acceso",
+          text: "Hay una solicitud de acceso pendiente. Entra en Kitchen Stock Control y abre Usuarios para revisarla. No se ha concedido acceso." }),
+        signal: AbortSignal.timeout(10000),
+      });
+      status = res.ok ? "sent" : "failed";
+    } catch { status = "failed"; }
+  }
+  await admin.rpc("kitchen_v09_email_status", { p_id: id, p_status: status });
+}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (req.method !== "POST") return reply({ error: "Método no permitido" }, 405);
+  try {
+    // Reject oversized requests before parsing (including chunked bodies).
+    const reader = req.body?.getReader(); if (!reader) return reply({ error: "Datos inválidos" }, 400);
+    const chunks: Uint8Array[] = []; let length = 0;
+    while (true) { const { done, value } = await reader.read(); if (done) break; length += value.byteLength;
+      if (length > 4096) { await reader.cancel(); return reply({ error: "Solicitud demasiado grande" }, 413); } chunks.push(value); }
+    const bytes = new Uint8Array(length); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    let input; try { input = JSON.parse(new TextDecoder().decode(bytes)); } catch { return reply({ error: "Datos inválidos" }, 400); }
+    if (!input || typeof input !== "object") return reply({ error: "Datos inválidos" }, 400);
+    if (input.action === "request") {
+      if (typeof input.name !== "string" || typeof input.email !== "string") return reply({ error: "Completa nombre y correo" }, 400);
+      const { data, error } = await admin.rpc("kitchen_v09_submit", { p_name: input.name, p_email: input.email });
+      if (error) return reply({ error: error.code === "54000" ? "Hay muchas solicitudes. Vuelve a intentarlo más tarde." : "No se pudo recibir la solicitud." }, error.code === "54000" ? 429 : 400);
+      if (data) await notifyAdmin(data);
+      // Same response for duplicates; do not disclose accounts or request existence.
+      return reply({ ok: true });
+    }
+    if (input.action !== "invite" || typeof input.id !== "string" || !uuid.test(input.id)) return reply({ error: "Acción inválida" }, 400);
+    const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
+    if (!token || token.startsWith("sb_")) return reply({ error: "Inicia sesión como administrador" }, 401);
+    const userClient = createClient(url, publishable, { ...options, global: { headers: { Authorization: "Bearer " + token } } });
+    const { data: userData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !userData.user) return reply({ error: "Sesión inválida" }, 401);
+    // Check role in the database before claiming a request or sending email.
+    const check = await userClient.rpc("kitchen_v09_admin_list");
+    if (check.error) return reply({ error: "Acceso exclusivo del administrador" }, 403);
+    // Never accept a browser-supplied redirect destination. Require the verified preview URL.
+    if (!redirect || !redirect.startsWith("https://") || !redirect.endsWith("/inventory-v09.html"))
+      return reply({ error: "Falta configurar la URL de invitaciones de la v0.9 en Supabase Test." }, 503);
+    const actor = userData.user.id;
+    const claim = await userClient.rpc("kitchen_v09_claim_invite", { p_id: input.id });
+    if (claim.error || !claim.data) return reply({ error: "La solicitud no está disponible." }, 409);
+    const finish = (user: string | null) => admin.rpc("kitchen_v09_finish_invite", { p_id: input.id, p_actor: actor, p_user: user });
+    try {
+      const invite = await admin.auth.admin.inviteUserByEmail(claim.data.email, {
+        redirectTo: redirect, data: { display_name: claim.data.display_name }
+      });
+      if (invite.error || !invite.data.user) {
+        await finish(null);
+        return reply({ error: "No se pudo enviar la invitación. Comprueba el correo SMTP o revisa Usuarios existentes. No se concedió acceso." }, 502);
+      }
+      const done = await finish(invite.data.user.id);
+      if (done.error) { await finish(null); return reply({ error: "Invitación enviada, pero el acceso no se pudo habilitar. Revisa Usuarios existentes." }, 409); }
+      return reply({ ok: true });
+    } catch {
+      await finish(null);
+      return reply({ error: "No se pudo completar la invitación. Revisa la solicitud." }, 502);
+    }
+  } catch {
+    return reply({ error: "No se pudo completar la operación." }, 500);
+  }
+});

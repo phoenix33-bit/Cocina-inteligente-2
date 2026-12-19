@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.1</title>
+<title>Kitchen Stock Control — TEST v0.9.2</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -67,6 +67,20 @@ body.checking-access #accessCurtain{display:grid}
 #draftReview .issue{padding:12px 0;border-top:1px solid #edd591}
 #draftReview .issue input{width:130px;max-width:100%}
 #draftReview .actions{align-items:center}
+#draftReview{margin-bottom:14px;scroll-margin-top:14px}
+#draftReview .issue:last-child{padding-bottom:0}
+#draftReview .count-origin{display:block;font-size:13px;margin:4px 0 10px}
+#draftReview .compare{display:flex;gap:8px;flex-wrap:wrap}
+#draftReview .compare>div{background:#fffdf6;border-radius:10px;padding:9px 11px;flex:1 1 86px}
+#draftReview .compare small,#draftReview .compare strong{display:block}
+#draftReview .compare strong{font-size:17px}
+#draftReview .decision button{min-height:42px;font-size:14px;flex:1 1 auto}
+#draftReview .decision .secondary{background:white;border:1px solid #d7d6bc}
+#draftReview .issue .actions input{flex:1 1 120px;font-size:16px}
+#draftReview .guide{font-size:13px;margin:0 0 10px}
+#history .toolbar label.pick{display:grid;gap:4px;flex:1 1 260px;min-width:0}
+#history select{max-width:100%;width:100%}
+#historyDetail h3,.item small{overflow-wrap:anywhere}
 .access-row{border-bottom:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.access-row div:first-child{min-width:0;overflow-wrap:anywhere}.access-row:last-child{border-bottom:0}
 button:disabled{opacity:.5;cursor:not-allowed}
 .auth-card{width:min(100%,420px);background:#fff;border:1px solid #f1e6b9;border-radius:24px;padding:30px;box-shadow:0 18px 55px #6b57151a}
@@ -99,7 +113,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.1 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.2 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -156,7 +170,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <section class="page" id="stock">
-<h2>Stock diario</h2><p class="sub">Introduce solo lo que contaste. Cada guardado crea un registro independiente; el resumen diario usa el último valor de cada producto registrado ese día.</p>
+<h2>Stock diario</h2><p class="sub">Introduce solo lo que contaste. Cada guardado crea un registro independiente. En Historial puedes ver quién hizo cada conteo. El resumen usa la última cantidad del día por producto.</p>
 <div class="toolbar"><label class="note">Fecha del inventario <input type="date" id="stockDate"></label><select id="filterCategory"><option value="all">Todas las categorías</option></select><select id="checkFilter" aria-label="Verificación"><option value="all">Todos</option><option value="pending">Pendientes de verificar</option><option value="done">Verificados</option></select><div class="acwrap"><input id="stockSearch" placeholder="Buscar producto…" autocomplete="off"><button class="clr" id="searchClr" type="button" aria-label="Borrar búsqueda">✕</button><div class="ac" id="acBox"></div></div><button class="btn secondary" id="micBtn">🎙️ Voz</button><button class="btn" id="saveStock" disabled>Guardar conteo</button><button class="btn secondary" id="newCount" disabled>Nuevo conteo</button><span class="note" id="saveState" aria-live="polite">Esperando conexión</span></div>
 <div class="panel" id="draftReview" hidden aria-live="polite"></div>
 <div class="panel"><div id="ckProg" class="note" style="margin-bottom:8px"></div><div id="stockItems"></div><div id="countReceipt" role="status" aria-live="polite" style="display:none;background:#e6f2eb;color:#236b4b;padding:12px;border-radius:10px;margin:12px 0;font-weight:650"></div><div class="actions"><button class="btn secondary" id="fillDemo" disabled>Cargar ejemplo (desactivado)</button><span class="note">Solo se guardan las cantidades introducidas al pulsar Guardar conteo.</span></div><div data-share="stock" style="margin-top:8px"></div></div>
@@ -188,7 +202,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 <section class="page" id="history">
 <h2>Historial de inventarios</h2><p class="sub">Cada guardado conserva su propio registro, incluso si hay varios conteos el mismo día.</p>
-<div class="panel"><div class="toolbar"><select id="historyPick"><option value="">Seleccionar fecha</option></select><select id="historyCmp"></select><label class="note"><input type="checkbox" id="onlyChanges"> Solo cambios</label></div><div id="historyDetail"><div class="empty">Todavía no hay inventarios guardados.</div></div><div data-share="hist" style="margin-top:10px"></div></div>
+<div class="panel"><div class="toolbar"><label class="pick">Conteo seleccionado<select id="historyPick"><option value="">Seleccionar conteo</option></select></label><label class="pick">Comparar con<select id="historyCmp"></select></label><label class="note"><input type="checkbox" id="onlyChanges"> Solo cambios</label></div><div id="historyDetail"><div class="empty">Todavía no hay inventarios guardados.</div></div><div data-share="hist" style="margin-top:10px"></div></div>
 </section>
 
 <section class="page" id="analysis">
@@ -208,7 +222,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. Recetas, verificación manual, avisos compartidos y envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.1 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.2 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -252,7 +266,7 @@ const $=id=>document.getElementById(id);
 const today=()=>new Date().toLocaleDateString('en-CA');
 const fmt=d=>{if(!d)return '—';let [y,m,day]=d.split('-');return `${day}/${m}/${y}`}
 function persist(){}
-function activeSnap(date){const ss=data.snapshots.filter(s=>s.date===date).sort((a,b)=>a.savedAt-b.savedAt||a.id.localeCompare(b.id));if(!ss.length)return undefined;return {date,savedAt:ss[ss.length-1].savedAt,values:Object.assign({},...ss.map(s=>s.values))}}
+function activeSnap(date){const ss=data.snapshots.filter(s=>s.date===date);if(!ss.length)return undefined;return {date,savedAt:ss[ss.length-1].savedAt,values:Object.assign({},...ss.map(s=>s.values))}}
 
 function status(p,v){if(v===null||v===undefined||v==='')return 'Sin registrar';if(Number(v)<=0)return 'Agotado';if(Number(v)<=Number(p.min))return 'Stock bajo';return 'OK'}
 function pill(st){return `<span class="pill ${st==='OK'?'ok':st==='Agotado'?'out':st==='Stock bajo'?'low':''}">${st}</span>`}
@@ -268,8 +282,8 @@ let statuses=data.products.map(p=>({p,v:vals[p.id],st:status(p,vals[p.id])}));
 $('kProducts').textContent=data.products.length;$('kLow').textContent=statuses.filter(x=>x.st==='Stock bajo').length;$('kOut').textContent=statuses.filter(x=>x.st==='Agotado').length;$('kDate').textContent=s?fmt(s.date):'—';
 let alerts=statuses.filter(x=>x.st==='Stock bajo'||x.st==='Agotado');
 $('alertList').innerHTML=alerts.length?alerts.sort((a,b)=>a.st==='Agotado'?-1:1).map(x=>`<div class="alert ${x.st==='Agotado'?'red':''}"><b>${esc(x.p.name)}</b> · ${x.v??'—'} ${x.p.type==='percent'?'%':esc(x.p.unit)} · ${x.st}</div>`).join(''):'<div class="empty">'+(s?'No hay alertas en el inventario seleccionado.':'Sin conteos para esta fecha. Elige otra fecha o registra el stock.')+'</div>';
-let rec=[...data.snapshots].sort((a,b)=>b.savedAt-a.savedAt).slice(0,4);
-$('recentList').innerHTML=rec.length?rec.map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${fmt(x.date)}</b><div class="note">${Object.keys(x.values).length} productos registrados</div></div>`).join(''):'<div class="empty">Guarda tu primer inventario para comenzar.</div>';
+let rec=data.snapshots.slice(-4).reverse();
+$('recentList').innerHTML=rec.length?rec.map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${esc(countLabel(x))}</b><div class="note">${Object.keys(x.values).length} productos registrados</div></div>`).join(''):'<div class="empty">Guarda tu primer inventario para comenzar.</div>';
 renderStale();
 }
 /* ===== v0.2: utilidades ===== */
@@ -301,7 +315,7 @@ curDate=date;syncClr();
 const ck=data.checks[date]||{},cf=$('checkFilter').value;
 const products=data.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||norm(p.name).includes(q))&&(cf==='all'||(cf==='pending'?!ck[p.id]:!!ck[p.id])));
 const groups=cats.map(c=>({c,items:products.filter(p=>p.cat===c)})).filter(g=>g.items.length);
-$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=draftConflict(date,p.id)?'':(vals[p.id]??''),lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div><strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} (${fmt(last.date)})</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
+$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=draftConflict(date,p.id)?'':(vals[p.id]??''),lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div><strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} · ${esc(countLabel(last.source))}</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
 updProg();updateDraftStatus();
 }
 let pend=[];
@@ -314,7 +328,7 @@ function setStock(id,val){
   if(!date||!p||draftConflict(date,id))return;
   const d=stockDrafts[date]??=Object.create(null), meta=draftMeta[date]??=Object.create(null);
   if(val===''){delete d[id];delete meta[id]}
-  else{d[id]=String(val);meta[id]??=describeProduct(p)}
+  else{d[id]=String(val);meta[id]??=describeProduct(p,date)}
   persistRecovery();updateDraftStatus();
 }
 $('stockItems').addEventListener('input',e=>{const i=e.target;if(!i.dataset.value)return;const p=prod(i.dataset.value),v=i.value;i.classList.toggle('bad',v!==''&&(Number(v)<0||(p.type==='percent'&&Number(v)>100)));i.closest('.item').querySelector('[data-pill]').innerHTML=v===''?'':pill(status(p,v));const tt=i.closest('.item').querySelector('[data-tot]');if(tt)tt.textContent=totTxt(p,v);setStock(p.id,v)});
@@ -386,11 +400,12 @@ try{const item={id:'p-'+crypto.randomUUID(),name,category:$('pCat').value,contro
 const res=await timedRequest(cloudClient.from('products').insert(item));if(epoch!==cloudEpoch)return;if(res.error)throw res.error;
 ['pName','pNote','pInit','pPack','pAlias'].forEach(i=>$(i).value='');$('pHint').textContent='';await refreshCloud();if(epoch===cloudEpoch)toast('Producto añadido: '+name+' · registra su stock en Stock diario');
 }catch(e){if(epoch===cloudEpoch)toast('No se pudo añadir el producto: '+e.message,6500)}finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI()}}};
-function series(id,upto,n=8){const by={};data.snapshots.forEach(s=>{if((!upto||s.date<=upto)&&s.values[id]!=null&&(!by[s.date]||s.savedAt>by[s.date].t))by[s.date]={t:s.savedAt,v:s.values[id]}});return Object.keys(by).sort().slice(-n).map(d=>by[d].v)}
+function series(id,upto,n=8){const by={};data.snapshots.forEach(s=>{if((!upto||s.date<=upto)&&s.values[id]!=null&&(!by[s.date]||s.savedAt>=by[s.date].t))by[s.date]={t:s.savedAt,v:s.values[id]}});return Object.keys(by).sort().slice(-n).map(d=>by[d].v)}
 function spark(id,upto){const v=series(id,upto);if(v.length<2)return '<span class="note">—</span>';const mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1,pts=v.map((x,i)=>`${(i/(v.length-1)*58+1).toFixed(1)},${(17-(x-mn)/r*15).toFixed(1)}`).join(' ');return `<svg class="spark" viewBox="0 0 60 18"><polyline points="${pts}" fill="none" stroke="${v[v.length-1]<v[0]?'#b33b3b':'#236b4b'}" stroke-width="1.6"/></svg>`}
 const dfBadge=(df,p)=>df===null?'—':`<span class="${df<0?'neg':df>0?'pos':''}">${df>0?'▲ +':df<0?'▼ ':''}${rnd(df)} ${p.type==='percent'?'pp':esc(p.unit)}</span>`;
-function orderedCounts(){return [...data.snapshots].sort((a,b)=>b.date.localeCompare(a.date)||b.savedAt-a.savedAt||b.id.localeCompare(a.id))}
-function countLabel(s){return fmt(s.date)+' · '+new Date(s.savedAt).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function orderedCounts(){return [...data.snapshots].reverse().sort((a,b)=>b.date.localeCompare(a.date))}
+function countTime(s){return new Date(s.savedAt).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}
+function countLabel(s){return fmt(s.date)+' · '+countTime(s)+' · '+s.author}
 function renderHistory(){
 const all=orderedCounts(),cur=$('historyPick').value;
 $('historyPick').replaceChildren(new Option('Seleccionar conteo',''));
@@ -695,7 +710,7 @@ $('searchClr').onclick=()=>{$('stockSearch').value='';acI=-1;$('acBox').classLis
 /* ===== Recetas prep ===== */
 const RU=['g','kg','ml','L','unid.'],DIM={g:['m',1],kg:['m',1000],ml:['v',1],L:['v',1000],'unid.':['c',1]};
 const conv=(q,a,b)=>{const x=DIM[a],y=DIM[b];return x&&y&&x[0]===y[0]?q*x[1]/y[1]:null};
-function lastVal(id){let b=null;data.snapshots.forEach(s=>{if(s.values[id]!=null&&(!b||s.date>b.date||(s.date===b.date&&s.savedAt>b.savedAt)))b=s});return b?{v:Number(b.values[id]),date:b.date}:null}
+function lastVal(id){let b=null;data.snapshots.forEach(s=>{if(s.values[id]!=null&&(!b||s.date>b.date||(s.date===b.date&&s.savedAt>=b.savedAt)))b=s});return b?{v:Number(b.values[id]),date:b.date,source:b}:null}
 function availIn(p,u){const lv=lastVal(p.id);if(!lv||p.type!=='quantity')return null;let a,bu;
 if(['kg','L','unid.'].includes(p.unit)){a=lv.v;bu=p.unit}else if(p.packQty){a=lv.v*p.packQty;bu=p.packUnit}else return null;return conv(a,bu,u)}
 const rcTag=id=>{const o=data.recipes.find(r=>r.out===id),n=data.recipes.filter(r=>r.items.some(i=>i.pid===id)).length;return(o?' · Receta: '+esc(o.name):'')+(n?` · Usado en ${n} receta${n>1?'s':''}`:'')};
@@ -760,49 +775,136 @@ $('rcList').onclick=e=>{if(e.target.closest('#rcDemo')){rcDemo();return}const c=
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.1 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.2 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
-function describeProduct(p){return {name:p.name,revision:p.revision,type:p.type,unit:p.unit}}
+// Index immutable count IDs by inventory day and product. Null is an observed
+// empty day. Undefined is an old draft that never recorded its baseline.
+let countIndex=new Map();
+function indexCounts(snapshots){
+  const days=new Map();
+  for(const snapshot of snapshots){
+    if(!days.has(snapshot.date))days.set(snapshot.date,new Map());
+    const day=days.get(snapshot.date);
+    for(const id of Object.keys(snapshot.values))day.set(id,snapshot);
+  }
+  return days;
+}
+function latestCount(date,id){return countIndex.get(date)?.get(id)}
+function describeProduct(p,date){
+  return {name:p.name,revision:p.revision,type:p.type,unit:p.unit,countId:latestCount(date,p.id)?.id??null};
+}
 function draftConflict(date,id){
   if(!Object.hasOwn(stockDrafts[date]||{},id))return false;
   const was=draftMeta[date]?.[id],p=prod(id);
-  return !p||!was||was.revision!==p.revision||was.unit!==p.unit||was.type!==p.type;
+  return !p||!was||was.revision!==p.revision||was.unit!==p.unit||was.type!==p.type||
+    was.countId!==(latestCount(date,id)?.id??null);
 }
 function conflicts(date){
   return Object.keys(stockDrafts[date]||{}).filter(id=>draftConflict(date,id));
 }
+function countDecision(row,p,was,raw,latest,resolve,previousInputs){
+  const id=p.id,unit=uOf(p),current=latest.values[id],value=Number(raw);
+  const valid=raw!==''&&Number.isFinite(value)&&value>=0&&(p.type!=='percent'||value<=100);
+  const tag=(type,content,style='')=>{
+    const el=document.createElement(type);el.textContent=content;el.className=style;return el;
+  };
+  const button=(label,action,primary=false)=>{
+    const b=tag('button',label,primary?'btn':'btn secondary');
+    b.type='button';b.onclick=action;return b;
+  };
+  const amount=v=>v==null?'Sin cantidad':v+' '+unit;
+  const sameMeasure=was&&was.unit===p.unit&&was.type===p.type;
+  const sameCatalog=sameMeasure&&was.revision===p.revision;
+  const previous=sameMeasure?amount(raw):raw+' '+(was?uOf(was):'(unidad por verificar)');
+  const delta=valid&&sameMeasure&&current!=null?rnd(value-Number(current)):null;
+  const compare=tag('div','','compare');
+  function metric(label,v){
+    const cell=document.createElement('div');cell.append(tag('small',label),tag('strong',v));compare.append(cell);
+  }
+  metric('Registrado',amount(current));metric('Tu borrador',previous);
+  if(delta!==null)metric('Diferencia',(delta>0?'+':'')+delta+' '+(p.type==='percent'?'pp':unit));
+  row.append(tag('strong',p.name),tag('span',countLabel(latest),'count-origin'),compare);
+  if(!sameCatalog)row.append(tag('p',was?'El producto cambió desde que anotaste «'+was.name+'». Revisa la cantidad.':'Borrador de una versión anterior. Confirma la unidad.','guide'));
+  const actions=tag('div','','actions decision'),edit=tag('div','','actions');
+  const input=document.createElement('input');
+  input.type='number';input.min='0';input.step='any';input.inputMode='decimal';
+  input.placeholder='Cantidad en '+unit;input.setAttribute('aria-label',p.name+' en '+unit);
+  if(p.type==='percent')input.max='100';
+  input.dataset.source=JSON.stringify([latest.date,id,p.revision,latest.id,raw]);
+  const prior=previousInputs.get(input.dataset.source);
+  input.value=prior?.value??(sameMeasure?raw:'');
+  const keep=button('Conservar '+amount(current),()=>resolve(null),true);
+  const mine=button('Confirmar mis '+previous,()=>resolve(raw));
+  const review=button('Revisar cantidad',()=>{
+    edit.hidden=false;mine.hidden=true;review.hidden=true;
+    input.dataset.editing='yes';input.focus();input.select();
+  });
+  const accept=button('Aplicar al borrador',()=>{
+    const v=input.valueAsNumber;
+    if(input.value===''||!Number.isFinite(v)||v<0||(p.type==='percent'&&v>100)){
+      input.focus();return toast('Introduce una cantidad válida en '+unit);
+    }
+    resolve(input.value);
+  },true);
+  edit.hidden=sameCatalog&&valid&&!prior?.editing;
+  input.dataset.editing=edit.hidden?'no':'yes';
+  mine.hidden=review.hidden=!edit.hidden;
+  actions.append(keep,mine,review);edit.append(input,accept);row.append(actions,edit);
+}
 function renderDraftReview(){
   const date=$('stockDate').value,box=$('draftReview'),ids=cloudPending?[]:conflicts(date);
-  const previousInputs=new Map(Array.from(box.querySelectorAll('input'),el=>[el.dataset.source,el.value]));
+  const previousInputs=new Map(Array.from(box.querySelectorAll('input'),el=>[el.dataset.source,{value:el.value,editing:el.dataset.editing==='yes'}]));
   box.hidden=ids.length===0;
   box.replaceChildren();
   if(box.hidden)return;
   const heading=document.createElement('h3');
   heading.textContent='Revisa '+ids.length+(ids.length===1?' producto':' productos')+' antes de guardar';
   box.append(heading);
+  const hasCountConflict=ids.some(id=>{
+    const latest=latestCount(date,id);
+    return latest&&prod(id)&&latest.id!==draftMeta[date]?.[id]?.countId;
+  });
+  if(hasCountConflict){
+    heading.textContent='Conflicto de inventario';
+    const guide=document.createElement('p');guide.className='guide';
+    guide.textContent='Conservar deja el valor registrado y quita ese producto del borrador. Para registrar tu cantidad, confírmala o revísala y luego pulsa Guardar conteo.';
+    box.append(guide);
+  }
   for(const id of ids){
     const p=prod(id),was=draftMeta[date]?.[id],raw=stockDrafts[date][id];
     const row=document.createElement('div'),caption=document.createElement('div'),actions=document.createElement('div');
     row.className='issue';actions.className='actions';
     const previous=(was?.name||p?.name||id)+' · '+raw+' '+(was?uOf(was):'(unidad anterior sin verificar)');
     caption.textContent=previous+(p?' → '+p.name+' · '+uOf(p)+' · revisa la cantidad':' · archivado o no disponible');
+    const latest=latestCount(date,id);
+    const changedCount=p&&latest&&latest.id!==was?.countId;
     const resolve=value=>{
       if(cloudBusy||cloudLoading||cloudPending||!cloudReady||countLocked||$('stockDate').value!==date||p!==prod(id))return;
       if(value===null){
         delete stockDrafts[date][id];if(draftMeta[date])delete draftMeta[date][id];
       }else{
         stockDrafts[date][id]=value;
-        (draftMeta[date]??=Object.create(null))[id]=describeProduct(p);
+        (draftMeta[date]??=Object.create(null))[id]=describeProduct(p,date);
       }
       persistRecovery();renderStock();
+      if(changedCount){
+        const remaining=Object.keys(stockDrafts[date]||{}).length;
+        toast(value===null?(remaining?'Se conserva el conteo registrado. Los demás productos siguen en el borrador.':
+          'Se conserva el conteo registrado. No hay cantidades nuevas para guardar.'):
+          'Cantidad revisada. Pulsa Guardar conteo para registrarla.',5000);
+      }
     };
+    if(changedCount){
+      countDecision(row,p,was,raw,latest,resolve,previousInputs);
+      box.append(row);continue;
+    }
     if(p){
       const input=document.createElement('input'),accept=document.createElement('button');
       input.type='number';input.min='0';input.step='any';input.inputMode='decimal';
       input.placeholder='Cantidad en '+uOf(p);input.setAttribute('aria-label',p.name+' en '+uOf(p));
       input.dataset.source=JSON.stringify([date,id,p.revision,raw]);
-      if(previousInputs.has(input.dataset.source))input.value=previousInputs.get(input.dataset.source);
+      if(previousInputs.has(input.dataset.source))input.value=previousInputs.get(input.dataset.source).value;
       else if(was&&was.unit===p.unit&&was.type===p.type)input.value=raw;
       accept.className='btn small';accept.textContent='Confirmar en '+uOf(p);
       accept.onclick=()=>{
@@ -910,7 +1012,7 @@ function scheduleSafeRefresh(){
   if(!remoteRefreshNeeded)return;
   if(!canAutoRefresh()){
     showRemoteBanner(cloudPending?'Hay un envío pendiente: termina de confirmar el conteo antes de actualizar.':
-      hasDraft()?'Hay cambios de otros dispositivos. Tu borrador sigue intacto; actualiza cuando termines.':
+      hasDraft()?'Hay cambios en el inventario. Al actualizar o guardar se revisará tu borrador.':
       'Hay cambios de otros dispositivos. Actualiza cuando termines de editar.');
     return;
   }
@@ -960,7 +1062,8 @@ function decodeInventory(raw,known){
   const snapshots=raw.snapshots.map(s=>{
     const values=s.values===null?known.get(s.id):s.values;
     if(!values||typeof values!=='object')throw Error('Conteo incompleto. Reintenta la carga.');
-    return {id:s.id,date:s.date,savedAt:Date.parse(s.savedAt),createdBy:s.createdBy,values};
+    const author=s.createdBy?(raw.authors?.[s.createdBy]||'Usuario sin perfil'):'Sin autor registrado';
+    return {id:s.id,date:s.date,savedAt:Date.parse(s.savedAt),createdBy:s.createdBy,author,values};
   });
   const checks=Object.create(null);
   for(const row of raw.checks)(checks[row.date]??=Object.create(null))[row.id]=Date.parse(row.at);
@@ -968,7 +1071,7 @@ function decodeInventory(raw,known){
 }
 async function readInventory(backup=false){
   const known=new Map(backup?[]:data.snapshots.map(s=>[s.id,s.values]));
-  const raw=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v091_read',{
+  const raw=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v092_read',{
     p_cached:[...known.keys()],p_export:backup
   })));
   const payload=decodeInventory(raw,known);
@@ -985,7 +1088,7 @@ async function refreshCloud(){
   try{
     const {payload,revision}=await readInventory();
     if(epoch!==cloudEpoch)return false;
-    cloudAllProducts=payload.products;
+    cloudAllProducts=payload.products;countIndex=indexCounts(payload.snapshots);
     Object.assign(data,payload,{products:cloudAllProducts.filter(p=>p.active)});
     cats.splice(0,cats.length,...data.cats);
     lastRevision=revision;remoteRefreshNeeded=false;clearRemoteBanner();
@@ -1016,7 +1119,10 @@ async function manualCloudRefresh(){
   try{
     if(hasDraft()&&!confirm('Se cargarán los datos nuevos sin borrar las cantidades que estás escribiendo. ¿Continuar?'))return;
     const ok=await refreshCloud();
-    if(ok&&hasDraft())toast(remoteRefreshNeeded?
+    if(ok&&conflicts($('stockDate').value).length){
+      toast('Revisa los productos que cambiaron. Tu borrador sigue intacto.',5000);
+      if($('stock').classList.contains('active'))$('draftReview').scrollIntoView({block:'center'});
+    }else if(ok&&hasDraft())toast(remoteRefreshNeeded?
       'Se conservaron las cantidades, pero llegaron otros cambios mientras se actualizaba.':
       'Datos actualizados · las cantidades de tu borrador se conservaron',5000);
   }finally{
@@ -1032,7 +1138,17 @@ async function saveCloudCount(){
   if(cloudPending){
     if(cloudPending.date!==date)return toast('Finaliza el envío pendiente primero');
   }else{
-    if(conflicts(date).length)return toast('Revisa los cambios antes de guardar');
+    // A notification may arrive before the operator taps Save. Fetch the
+    // changed rows without accepting any new baseline on the user's behalf.
+    if(remoteRefreshNeeded){
+      const loaded=await refreshCloud();
+      if(epoch!==cloudEpoch)return;
+      if(!loaded)return toast('No se pudo revisar el borrador. Reintenta con conexión.',6000);
+    }
+    if(conflicts(date).length){
+      $('draftReview').scrollIntoView({block:'center'});
+      return toast('Revisa los cambios antes de guardar');
+    }
     const values=Object.create(null),expected=Object.create(null);
     for(const [id,str] of Object.entries(stockDrafts[date]||{})){
       if(str==='')continue;
@@ -1046,7 +1162,7 @@ async function saveCloudCount(){
   }
   cloudBusy=true;updateDraftStatus();
   try{
-    const res=await timedRequest(cloudClient.rpc('kitchen_v091_save',{
+    const res=await timedRequest(cloudClient.rpc('kitchen_v092_save',{
       p_stock_date:date,p_values:cloudPending.values,p_request_id:cloudPending.id,p_expected:cloudPending.expected||null
     }));
     if(epoch!==cloudEpoch)return;
@@ -1060,14 +1176,16 @@ async function saveCloudCount(){
   }catch(e){
     if(epoch!==cloudEpoch)return;
     if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return}
-    if(['KC091','22023','23503','23514'].includes(e.code)){
+    if(['KC091','KC092','22023','23503','23514'].includes(e.code)){
       cloudPending=null;persistRecovery();
-      if(e.code==='KC091'){
+      if(e.code==='KC091'||e.code==='KC092'){
         const loaded=await refreshCloud();
         if(epoch!==cloudEpoch)return;
-        if(!loaded)showRemoteBanner('El catálogo cambió. Actualiza la vista para revisar el borrador.');
-        toast('Conteo sin guardar. Revisa los productos modificados. Las demás cantidades se conservaron.',7000);
-        if(loaded)$('draftReview').scrollIntoView({block:'center'});
+        if(!loaded){
+          remoteRefreshNeeded=true;
+          showRemoteBanner('Hay cambios. Recupera la conexión para revisar el borrador.');
+        }else if(conflicts(date).length)$('draftReview').scrollIntoView({block:'center'});
+        toast('Conteo sin guardar. Revisa los cambios. Se conservó el borrador completo.',6000);
       }else toast('Conteo rechazado. '+e.message,8000);
     }else toast('Guardado sin confirmar. Reintenta el mismo conteo con Guardar conteo.',8000);
   }finally{if(epoch===cloudEpoch){cloudBusy=false;updateDraftStatus()}}
@@ -1146,7 +1264,7 @@ window.resetKitchenCloudSession=function(){
   cloudChannel=cloudClient=cloudUser=cloudPending=null;cloudInitFor='';
   cloudReady=cloudBusy=cloudLoading=countLocked=window.kitchenCloudReady=false;
   stockDrafts=Object.create(null);draftMeta=Object.create(null);
-  cloudAllProducts=[];window.kitchenUserRole=null;
+  cloudAllProducts=[];countIndex.clear();window.kitchenUserRole=null;
   $('modal').classList.remove('on');$('modal').onclick=null;
   for(const id of ['modal','toasts','accessBadge','accessRequests','accessUsers','accessStatus','acBox','pHint',
       'draftReview','vAsk','vTxt','vOut','signedInEmail'])$(id).replaceChildren();
@@ -1267,7 +1385,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.1 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.2 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

@@ -1,9 +1,18 @@
-# Kitchen Stock Control — v0.9.1 Test
+# Kitchen Stock Control — v0.9.2 Test
 
 Updated 2026-12-19. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=092
+
+## Changes in 0.9.2
+
+- Test migration `supabase/migrations/20261219210619_kitchen_v092_count_conflicts_test.sql` adds two versioned RPCs. Apply to the existing 0.9.1 Test schema only. No historical records or roles are rewritten. Previously deployed clients use older RPCs, so reload **both** clients and confirm version 0.9.2 before testing conflicts.
+- The draft captures the last snapshot ID for each product on its stock date on first input. Refreshing, changing filters or reloading the tab retains that baseline. An explicitly empty day has a null ID. A pre-upgrade draft with no baseline requires review.
+- Under READ COMMITTED the save transaction takes the existing request lock, locks matching product rows in ID order, then checks the latest count per product/date. KC092 rejects the entire stale request, including any unaffected lines. A confirmed request replay still resolves to the original snapshot after later changes. The old catalog check KC091 remains in place.
+- The client checks on Save even if the user ignores the refresh banner. A new count during review triggers another review. Keeping a recorded value excludes that row from the new count. Confirming or editing a draft updates only its local baseline, then the employee presses Save. Keeping all recorded values creates no count.
+- The History selectors, recent counts and last-stock display show the time and author. Labels come from current profile display names and roles, with a fallback for unnamed, missing or legacy profiles. Emails are omitted. The author ID is historical, the display label can change with the profile.
+- For a manual check, start an editor draft of 8 kg of chicken and 5 kg of fish. From an administrator session on the same date, save only 10 kg of chicken. Return and press Save without refreshing. Check that it blocks, shows the submitted quantity, the draft and the difference of −2 kg. Keep the 10 kg and save the fish alone. Repeat with confirmation and a corrected amount. Check individual records in History.
 
 ## Changes in 0.9.1
 
@@ -17,7 +26,7 @@ https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inven
 
 ## Regression checks
 
-Run `node --test tests/v091-*.mjs` with Node 22.13+ (tested with Node 24). These tests use isolated browser and backend adapters, including the mail provider. They do not contact a deployed project. Run `tests/v091-test.sql` only on Test as a single transaction with its final rollback. It requires an approved admin, an approved editor, a pending profile and a category. After rollback verify the expected baseline of 4 products, 16 counts, 35 values, 4 profiles and 3 requests.
+Run `node --test tests/v09*-*.mjs` with Node 22.13+ (tested with Node 24). These tests use isolated browser and backend adapters, including the mail provider. They do not contact a deployed project. Run `tests/v091-test.sql` and `tests/v092-test.sql` only on Test, each as a single transaction with its final rollback. The checks require an approved admin, an approved editor, a pending profile and a category. Check that the inventory totals before and after the rollback match. At release 0.9.2, the Test baseline was 4 products, 18 counts, 38 values, 4 profiles and 3 requests.
 
 Practical acceptance still requires the authenticated mobile preview on two devices and real email delivery. Verify the saved count receipt after disconnection, conflicts and archive handling, the admin-only backup, foreground/background suspension and recovery via a fresh link. Do not send an invitation or change real user access as part of automated testing.
 

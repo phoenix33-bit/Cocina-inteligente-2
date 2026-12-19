@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9</title>
+<title>Kitchen Stock Control — TEST v0.9.1</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -56,10 +56,17 @@ input.bad{border-color:var(--red);background:var(--redbg)}
 .rcbox{max-width:680px;max-height:92vh;overflow:auto}.irow{display:grid;grid-template-columns:1fr 74px 78px 30px;gap:6px;margin-bottom:4px}.irow .inote{grid-column:1/-1;margin-bottom:6px}.steps{background:#f6f8f6;border-radius:10px;padding:10px;font-size:14px;margin-bottom:10px}
 
 /* Acceso v0.6: pantalla clara, con amarillo suave */
-body.auth-locked header,body.auth-locked main,body.auth-locked .fab,body.auth-locked .vp{display:none!important}
+body.auth-locked .modal,body.auth-locked .toasts,body.auth-locked header,body.auth-locked main,body.auth-locked .fab,body.auth-locked .vp{display:none!important}
 .auth-screen{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#fffdf5 0%,#fff 58%,#fff7d6 100%)}
 body.auth-locked .auth-screen{display:flex}
 [hidden]{display:none!important}
+body.checking-access > :not(#accessCurtain){display:none!important}
+#accessCurtain{display:none;min-height:100dvh;place-content:center;padding:20px}
+body.checking-access #accessCurtain{display:grid}
+#draftReview{background:#fff6d9;border:1px solid #edd591;color:#513e11;overflow-wrap:anywhere}
+#draftReview .issue{padding:12px 0;border-top:1px solid #edd591}
+#draftReview .issue input{width:130px;max-width:100%}
+#draftReview .actions{align-items:center}
 .access-row{border-bottom:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.access-row div:first-child{min-width:0;overflow-wrap:anywhere}.access-row:last-child{border-bottom:0}
 button:disabled{opacity:.5;cursor:not-allowed}
 .auth-card{width:min(100%,420px);background:#fff;border:1px solid #f1e6b9;border-radius:24px;padding:30px;box-shadow:0 18px 55px #6b57151a}
@@ -84,17 +91,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body class="auth-locked">
+<div id="accessCurtain"><div class="auth-card" role="status"><h2>Acceso privado</h2>
+<p id="accessCheckText">Comprobando tu acceso…</p>
+<button type="button" class="btn" id="checkAccess">Reintentar</button>
+<button type="button" class="btn secondary" id="exitCurtain">Cerrar sesión</button></div></div>
 <section class="auth-screen" id="authScreen" aria-label="Inicio de sesión">
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.1 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
       <button class="auth-submit" id="loginButton" type="submit">Iniciar sesión</button>
     </form>
     <div class="auth-error" id="authError" role="alert"></div>
+    <div id="retryPanel" hidden><button class="auth-submit" id="retryLoad" type="button">Reintentar carga</button>
+    <button class="auth-link" id="exitRetry" type="button">Usar otra cuenta</button></div>
     <div class="auth-login-section" id="authLoginActions" style="text-align:center"><button type="button" id="forgotPassword" class="auth-link">¿Olvidaste tu contraseña?</button><br><button type="button" id="requestAccess" class="auth-link">Solicitar acceso</button></div>
     <div id="accessRequestSection" hidden><p class="auth-help">Solicita acceso con tu nombre y correo. El administrador debe aprobar la solicitud antes de que puedas entrar.</p><form id="accessRequestForm"><label class="auth-field">Nombre y apellido<input id="accessName" autocomplete="name" maxlength="120" minlength="2" required></label><label class="auth-field">Correo electrónico<input id="accessEmail" type="email" autocomplete="email" maxlength="254" required></label><button id="sendAccessRequest" type="submit" class="auth-submit">Enviar solicitud</button></form><button type="button" id="backFromAccess" class="auth-link">Volver al inicio de sesión</button></div>
     <div class="auth-recovery-request" id="authRecoveryRequest" hidden>
@@ -121,7 +134,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <main>
 <div id="syncBanner" role="status" aria-live="polite" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3c6;color:#5f4c16;padding:14px 16px;margin:12px 0;border-radius:14px;border:1px solid #ead179"><span id="syncBannerText" style="flex:1 1 200px">Se detectaron cambios de otra sesión.</span><button id="syncBannerReload" class="btn secondary small" type="button">Actualizar vista</button></div>
 <nav>
-<button class="active" data-tab="dashboard">Resumen</button><button data-tab="stock">Stock diario</button><button data-tab="products">Productos</button><button data-tab="recipes">Recetas prep</button><button data-tab="history">Historial</button><button data-tab="analysis">Análisis</button><button data-tab="inbox">Avisos<span class="bdg" id="inboxBadge"></span></button><button data-tab="backup">Copias de seguridad</button><button data-tab="users" id="usersNav" hidden>Usuarios <span id="accessBadge"></span></button>
+<button class="active" data-tab="dashboard">Resumen</button><button data-tab="stock">Stock diario</button><button data-tab="products">Productos</button><button data-tab="recipes">Recetas prep</button><button data-tab="history">Historial</button><button data-tab="analysis">Análisis</button><button data-tab="inbox">Avisos<span class="bdg" id="inboxBadge"></span></button><button id="backupNav" data-tab="backup" hidden>Copias de seguridad</button><button data-tab="users" id="usersNav" hidden>Usuarios <span id="accessBadge"></span></button>
 </nav>
 
 <section class="page" id="users"><h2>Usuarios y solicitudes</h2><p class="sub">Solo el administrador puede conceder o suspender acceso. Las invitaciones requieren confirmación del correo.</p><div class="toolbar"><button class="btn secondary" id="reloadAccess">Actualizar solicitudes</button><span class="note" id="accessStatus" role="status"></span></div><div class="panel"><h3>Solicitudes de acceso</h3><div id="accessRequests"></div></div><div class="panel" style="margin-top:14px"><h3>Usuarios existentes</h3><div id="accessUsers"></div></div></section>
@@ -145,6 +158,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <section class="page" id="stock">
 <h2>Stock diario</h2><p class="sub">Introduce solo lo que contaste. Cada guardado crea un registro independiente; el resumen diario usa el último valor de cada producto registrado ese día.</p>
 <div class="toolbar"><label class="note">Fecha del inventario <input type="date" id="stockDate"></label><select id="filterCategory"><option value="all">Todas las categorías</option></select><select id="checkFilter" aria-label="Verificación"><option value="all">Todos</option><option value="pending">Pendientes de verificar</option><option value="done">Verificados</option></select><div class="acwrap"><input id="stockSearch" placeholder="Buscar producto…" autocomplete="off"><button class="clr" id="searchClr" type="button" aria-label="Borrar búsqueda">✕</button><div class="ac" id="acBox"></div></div><button class="btn secondary" id="micBtn">🎙️ Voz</button><button class="btn" id="saveStock" disabled>Guardar conteo</button><button class="btn secondary" id="newCount" disabled>Nuevo conteo</button><span class="note" id="saveState" aria-live="polite">Esperando conexión</span></div>
+<div class="panel" id="draftReview" hidden aria-live="polite"></div>
 <div class="panel"><div id="ckProg" class="note" style="margin-bottom:8px"></div><div id="stockItems"></div><div id="countReceipt" role="status" aria-live="polite" style="display:none;background:#e6f2eb;color:#236b4b;padding:12px;border-radius:10px;margin:12px 0;font-weight:650"></div><div class="actions"><button class="btn secondary" id="fillDemo" disabled>Cargar ejemplo (desactivado)</button><span class="note">Solo se guardan las cantidades introducidas al pulsar Guardar conteo.</span></div><div data-share="stock" style="margin-top:8px"></div></div>
 </section>
 
@@ -189,12 +203,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 <section class="page" id="backup">
 <h2>Datos y copias de seguridad</h2><p class="sub">Entorno de pruebas: los productos y conteos se leen de Supabase Test. Exportación disponible; importación y restablecimiento bloqueados.</p>
-<div class="panel"><h3>Exportar / importar</h3><p class="note">Descarga un JSON de los productos y conteos de prueba. No importes el archivo de producción.</p><div class="actions"><button class="btn" id="exportData">Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
+<div class="panel"><h3>Exportar / importar</h3><p class="note">Descarga un JSON de los productos y conteos de prueba. No importes el archivo de producción.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
 <div class="panel" style="margin-top:14px"><h3>Atajos de voz aprendidos</h3><p class="note">Cuando una palabra puede ser varios productos (ej. «cesar») la app te pregunta cuál y lo recuerda. También puedes añadir alias de voz a cada producto al editarlo.</p><label class="note"><input type="checkbox" id="vLearn"> Recordar mis elecciones</label><div id="vmapList"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. Recetas, verificación manual, avisos compartidos y envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.1 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -239,21 +253,21 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const fmt=d=>{if(!d)return '—';let [y,m,day]=d.split('-');return `${day}/${m}/${y}`}
 function persist(){}
 function activeSnap(date){const ss=data.snapshots.filter(s=>s.date===date).sort((a,b)=>a.savedAt-b.savedAt||a.id.localeCompare(b.id));if(!ss.length)return undefined;return {date,savedAt:ss[ss.length-1].savedAt,values:Object.assign({},...ss.map(s=>s.values))}}
-function latestSnap(){const d=[...data.snapshots].map(s=>s.date).sort().pop();return d?activeSnap(d):undefined}
+
 function status(p,v){if(v===null||v===undefined||v==='')return 'Sin registrar';if(Number(v)<=0)return 'Agotado';if(Number(v)<=Number(p.min))return 'Stock bajo';return 'OK'}
 function pill(st){return `<span class="pill ${st==='OK'?'ok':st==='Agotado'?'out':st==='Stock bajo'?'low':''}">${st}</span>`}
-function showTab(tab){if(tab==='users'&&window.kitchenUserRole!=='admin')return;flush();$('acBox').classList.remove('on');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='dashboard')renderDashboard();if(tab==='stock')renderStock();if(tab==='products')renderProducts();if(tab==='history')renderHistory();if(tab==='analysis')renderAnalysis();if(tab==='inbox')renderInbox();if(tab==='recipes')renderRecipes();if(tab==='users')loadAccessPanel()}
+function showTab(tab){if(['backup','users'].includes(tab)&&window.kitchenUserRole!=='admin')return;flush();$('acBox').classList.remove('on');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='dashboard')renderDashboard();if(tab==='stock')renderStock();if(tab==='products')renderProducts();if(tab==='history')renderHistory();if(tab==='analysis')renderAnalysis();if(tab==='inbox')renderInbox();if(tab==='recipes')renderRecipes();if(tab==='users')loadAccessPanel()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 const UNITS=[['unid.','Unidades'],['kg','Kg'],['L','Litros'],['bandejas','Bandejas'],['cajas','Cajas'],['bolsas','Bolsas'],['baldes','Baldes (buckets)']],PACKU=['kg','g','L','ml','unid.'];
 function setupSelects(){[['filterCategory',1],['pCat',0]].forEach(([id,all])=>{const el=$(id),val=el.value;el.innerHTML=(all?'<option value="all">Todas las categorías</option>':'')+cats.map(c=>`<option>${esc(c)}</option>`).join('');if(val&&[...el.options].some(o=>o.value===val))el.value=val});
 const u=$('pUnit'),uv=u.value;u.innerHTML=UNITS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(uv)u.value=uv;
 const pu=$('pPackUnit'),pv=pu.value;pu.innerHTML=PACKU.map(x=>`<option>${x}</option>`).join('');if(pv)pu.value=pv}
 function renderDashboard(){
-let s=activeSnap($('dashDate').value)||latestSnap(),vals=s?.values||{};
+let s=activeSnap($('dashDate').value),vals=s?.values||{};
 let statuses=data.products.map(p=>({p,v:vals[p.id],st:status(p,vals[p.id])}));
 $('kProducts').textContent=data.products.length;$('kLow').textContent=statuses.filter(x=>x.st==='Stock bajo').length;$('kOut').textContent=statuses.filter(x=>x.st==='Agotado').length;$('kDate').textContent=s?fmt(s.date):'—';
 let alerts=statuses.filter(x=>x.st==='Stock bajo'||x.st==='Agotado');
-$('alertList').innerHTML=alerts.length?alerts.sort((a,b)=>a.st==='Agotado'?-1:1).map(x=>`<div class="alert ${x.st==='Agotado'?'red':''}"><b>${esc(x.p.name)}</b> · ${x.v??'—'} ${x.p.type==='percent'?'%':esc(x.p.unit)} · ${x.st}</div>`).join(''):'<div class="empty">No hay alertas en el inventario seleccionado.</div>';
+$('alertList').innerHTML=alerts.length?alerts.sort((a,b)=>a.st==='Agotado'?-1:1).map(x=>`<div class="alert ${x.st==='Agotado'?'red':''}"><b>${esc(x.p.name)}</b> · ${x.v??'—'} ${x.p.type==='percent'?'%':esc(x.p.unit)} · ${x.st}</div>`).join(''):'<div class="empty">'+(s?'No hay alertas en el inventario seleccionado.':'Sin conteos para esta fecha. Elige otra fecha o registra el stock.')+'</div>';
 let rec=[...data.snapshots].sort((a,b)=>b.savedAt-a.savedAt).slice(0,4);
 $('recentList').innerHTML=rec.length?rec.map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${fmt(x.date)}</b><div class="note">${Object.keys(x.values).length} productos registrados</div></div>`).join(''):'<div class="empty">Guarda tu primer inventario para comenzar.</div>';
 renderStale();
@@ -287,16 +301,23 @@ curDate=date;syncClr();
 const ck=data.checks[date]||{},cf=$('checkFilter').value;
 const products=data.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||norm(p.name).includes(q))&&(cf==='all'||(cf==='pending'?!ck[p.id]:!!ck[p.id])));
 const groups=cats.map(c=>({c,items:products.filter(p=>p.cat===c)})).filter(g=>g.items.length);
-$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=vals[p.id]??'',lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div><strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} (${fmt(last.date)})</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
+$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=draftConflict(date,p.id)?'':(vals[p.id]??''),lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div><strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} (${fmt(last.date)})</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
 updProg();updateDraftStatus();
 }
-function queueSave(){/* El borrador se conserva al escribir; el conteo se confirma manualmente. */ captureDraft()}
 let pend=[];
 function collect(){return false}
 function flush(){}
 async function saveStock(){await saveCloudCount()}
-function setStock(id,val){if(!cloudReady||cloudBusy)return;const date=$('stockDate').value||today();(stockDrafts[date]||(stockDrafts[date]=Object.create(null)))[id]=String(val);persistRecovery();updateDraftStatus()}
-$('stockItems').addEventListener('input',e=>{const i=e.target;if(!i.dataset.value)return;const p=prod(i.dataset.value),v=i.value;i.classList.toggle('bad',v!==''&&(Number(v)<0||(p.type==='percent'&&Number(v)>100)));i.closest('.item').querySelector('[data-pill]').innerHTML=v===''?'':pill(status(p,v));const tt=i.closest('.item').querySelector('[data-tot]');if(tt)tt.textContent=totTxt(p,v);queueSave()});
+function setStock(id,val){
+  if(!cloudReady||cloudBusy||cloudLoading||cloudPending||countLocked)return;
+  const date=$('stockDate').value,p=prod(id);
+  if(!date||!p||draftConflict(date,id))return;
+  const d=stockDrafts[date]??=Object.create(null), meta=draftMeta[date]??=Object.create(null);
+  if(val===''){delete d[id];delete meta[id]}
+  else{d[id]=String(val);meta[id]??=describeProduct(p)}
+  persistRecovery();updateDraftStatus();
+}
+$('stockItems').addEventListener('input',e=>{const i=e.target;if(!i.dataset.value)return;const p=prod(i.dataset.value),v=i.value;i.classList.toggle('bad',v!==''&&(Number(v)<0||(p.type==='percent'&&Number(v)>100)));i.closest('.item').querySelector('[data-pill]').innerHTML=v===''?'':pill(status(p,v));const tt=i.closest('.item').querySelector('[data-tot]');if(tt)tt.textContent=totTxt(p,v);setStock(p.id,v)});
 $('stockItems').addEventListener('click',e=>{if(e.target.closest('[data-newprod]'))newProd($('stockSearch').value);const ed=e.target.closest('[data-edit]');if(ed)editProduct(ed.dataset.edit);const kc=e.target.closest('[data-chk]');if(kc)toggleCheck(kc.dataset.chk);const rb=e.target.closest('[data-rc]');if(rb){showTab('recipes');rcOpen(rb.dataset.rc)}});
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 
@@ -334,7 +355,7 @@ m.innerHTML=`<div class="mbox" style="max-height:90vh;overflow:auto"><h3>Editar 
 <label>Contenido por envase<input id="ePack" type="number" min="0" step="any" value="${p.packQty??''}" placeholder="Ej. 5"></label>
 <label>Unidad del contenido<select id="ePU">${PACKU.map(x=>`<option${x===(p.packUnit||'kg')?' selected':''}>${x}</option>`).join('')}</select></label>
 <label class="wide">Nota<input id="eNote" value="${esc(p.note||'')}"></label><label class="wide">Alias de voz (separados por coma)<input id="eAlias" value="${esc(p.alias||'')}" placeholder="Ej. cesar, salsa cesar"></label></div>
-<p class="note">Si cambias el tipo de control, los valores ya guardados se conservan: revísalos en el historial.</p>
+<p class="note">Con conteos guardados, la unidad y el tipo quedan protegidos.</p>
 <div class="actions"><button class="btn secondary" data-r="0">Cancelar</button><button class="btn" id="eSave">Guardar cambios</button></div></div>`;
 const sync=()=>{const pc=$('eType').value==='percent';$('eUnit').disabled=pc;$('ePack').disabled=pc;$('ePU').disabled=pc};sync();$('eType').onchange=sync;
 m.classList.add('on');m.onclick=e=>{if(e.target===m||e.target.dataset.r==='0')m.classList.remove('on')};
@@ -352,7 +373,7 @@ function setCats(l){data.cats=l;cats.splice(0,cats.length,...l);persist()}
 function afterCats(){setupSelects();renderProducts();renderStock();renderDashboard()}
 function renderCats(){$('catList').replaceChildren();cats.forEach(c=>{const d=document.createElement('div');d.className='prow';d.textContent=c+' · '+data.products.filter(p=>p.cat===c).length+' productos activos';$('catList').append(d)})}
 $('catList').onclick=null;
-$('addCat').onclick=async()=>{const n=$('newCat').value.trim();if(!n)return toast('Escribe el nombre de la categoría');if(cats.some(x=>norm(x)===norm(n)))return toast('Esa categoría ya existe');if(!cloudReady||cloudBusy)return toast('Espera a la conexión');cloudBusy=true;setBusyUI();try{const result=await cloudClient.from('categories').insert({name:n,sort_order:cats.length});if(result.error)throw result.error;$('newCat').value='';await refreshCloud();toast('Categoría añadida');}catch(e){toast('No se pudo añadir: '+e.message,6000)}finally{cloudBusy=false;setBusyUI()}};
+$('addCat').onclick=async()=>{const n=$('newCat').value.trim();if(!n)return toast('Escribe el nombre de la categoría');if(cats.some(x=>norm(x)===norm(n)))return toast('Esa categoría ya existe');if(!cloudReady||cloudBusy)return toast('Espera a la conexión');const epoch=cloudEpoch;cloudBusy=true;setBusyUI();try{const result=await timedRequest(cloudClient.from('categories').insert({name:n,sort_order:cats.length}));if(epoch!==cloudEpoch)return;if(result.error)throw result.error;$('newCat').value='';await refreshCloud();if(epoch===cloudEpoch)toast('Categoría añadida');}catch(e){if(epoch===cloudEpoch)toast('No se pudo añadir: '+e.message,6000)}finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI()}}};
 $('pType').onchange=()=>{syncType();$('pMin').value=$('pType').value==='percent'?20:2};
 $('pName').oninput=()=>{const q=norm($('pName').value.trim()),sim=q?data.products.filter(p=>norm(p.name).includes(q)||q.includes(norm(p.name))).slice(0,3).map(p=>p.name):[];$('pHint').textContent=sim.length?'Ya existen parecidos: '+sim.join(', '):''};
 $('addProduct').onclick=async()=>{const name=$('pName').value.trim(),type=$('pType').value,min=Number($('pMin').value),pk=$('pPack').value;
@@ -360,11 +381,11 @@ if(!name||!$('pCat').value||!Number.isFinite(min)||min<0||(type==='percent'&&min
 if(data.products.some(p=>norm(p.name)===norm(name)))return toast('Ese producto ya existe');
 if(type==='quantity'&&pk!==''&&(!Number.isFinite(Number(pk))||Number(pk)<=0))return toast('Contenido por envase inválido');
 if(!cloudReady||cloudBusy)return toast('Espera a la conexión');
-cloudBusy=true;setBusyUI();
+const epoch=cloudEpoch;cloudBusy=true;setBusyUI();
 try{const item={id:'p-'+crypto.randomUUID(),name,category:$('pCat').value,control_type:type,unit:type==='percent'?'%':$('pUnit').value,min_value:min,pack_qty:type==='quantity'&&pk!==''?Number(pk):null,pack_unit:$('pPackUnit').value,control_every_days:Number($('pFrequency').value)||7,note:$('pNote').value.trim(),aliases:$('pAlias').value.trim(),created_by:cloudUser.id,updated_by:cloudUser.id,is_active:true};
-const res=await cloudClient.from('products').insert(item);if(res.error)throw res.error;
-['pName','pNote','pInit','pPack','pAlias'].forEach(i=>$(i).value='');$('pHint').textContent='';await refreshCloud();toast('Producto añadido: '+name+' · registra su stock en Stock diario');
-}catch(e){toast('No se pudo añadir el producto: '+e.message,6500)}finally{cloudBusy=false;setBusyUI()}};
+const res=await timedRequest(cloudClient.from('products').insert(item));if(epoch!==cloudEpoch)return;if(res.error)throw res.error;
+['pName','pNote','pInit','pPack','pAlias'].forEach(i=>$(i).value='');$('pHint').textContent='';await refreshCloud();if(epoch===cloudEpoch)toast('Producto añadido: '+name+' · registra su stock en Stock diario');
+}catch(e){if(epoch===cloudEpoch)toast('No se pudo añadir el producto: '+e.message,6500)}finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI()}}};
 function series(id,upto,n=8){const by={};data.snapshots.forEach(s=>{if((!upto||s.date<=upto)&&s.values[id]!=null&&(!by[s.date]||s.savedAt>by[s.date].t))by[s.date]={t:s.savedAt,v:s.values[id]}});return Object.keys(by).sort().slice(-n).map(d=>by[d].v)}
 function spark(id,upto){const v=series(id,upto);if(v.length<2)return '<span class="note">—</span>';const mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1,pts=v.map((x,i)=>`${(i/(v.length-1)*58+1).toFixed(1)},${(17-(x-mn)/r*15).toFixed(1)}`).join(' ');return `<svg class="spark" viewBox="0 0 60 18"><polyline points="${pts}" fill="none" stroke="${v[v.length-1]<v[0]?'#b33b3b':'#236b4b'}" stroke-width="1.6"/></svg>`}
 const dfBadge=(df,p)=>df===null?'—':`<span class="${df<0?'neg':df>0?'pos':''}">${df>0?'▲ +':df<0?'▼ ':''}${rnd(df)} ${p.type==='percent'?'pp':esc(p.unit)}</span>`;
@@ -604,8 +625,8 @@ cats.forEach(c=>{const rows=r.rows.filter(x=>x.p.cat===c&&(!onlyLow||x.st==='Ago
 const sl=staleList();if(!onlyLow&&sl.length&&data.snapshots.length)blocks.push({h:'Sin controlar',cols:[{t:'Producto',w:230},{t:'Ultimo control',w:120},{t:'Dias',w:80}],rows:sl.map(x=>[x.p.name,x.d===null?'Nunca':fmt(x.last),x.d===null?'-':String(x.d)])});
 if(onlyLow&&blocks.length===1)blocks.push({text:['No hay productos para reponer.']});
 return makePDF(onlyLow?'Lista de reposicion':'Inventario de cocina','Fecha: '+fmt(date),blocks,'Kitchen Stock Control')}
-function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('📄 PDF generado: '+n)}
-const ctxDate=c=>c==='dash'?($('dashDate').value&&activeSnap($('dashDate').value)?$('dashDate').value:latestSnap()?.date):c==='hist'?undefined:$('stockDate').value;
+function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast((n.endsWith('.json')?'Copia JSON generada · ':'PDF generado · ')+n)}
+const ctxDate=c=>{const d=c==='dash'?$('dashDate').value:c==='stock'?$('stockDate').value:null;return d&&activeSnap(d)?d:null};
 function doPDF(kind,ctx){flush();const d=ctxDate(ctx);if(!d)return toast('No hay inventario para exportar');const b=pdfInv(d,kind==='rep');if(b)saveBlob(b,(kind==='rep'?'reposicion-':'inventario-')+d+'.pdf')}
 $('anPdf').onclick=()=>{if(!anData)return toast('Necesitas dos inventarios para comparar');
 const cols=[{t:'Producto',w:210},{t:'Inicial',w:80},{t:'Final',w:80},{t:'Variacion',w:130}];
@@ -739,36 +760,132 @@ $('rcList').onclick=e=>{if(e.target.closest('#rcDemo')){rcDemo();return}const c=
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9 TEST · Tablas independientes · sin escritura JSON ===== */
-let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudGeneration=0,cloudAllProducts=[],cloudInitFor='';
-let stockDrafts=Object.create(null),cloudPending=null,countLocked=false,ownRequests=new Set(),ownProductWrites=new Set();
+/* ===== v0.9.1 TEST · Tablas independientes · sin escritura JSON ===== */
+let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
+let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
+function describeProduct(p){return {name:p.name,revision:p.revision,type:p.type,unit:p.unit}}
+function draftConflict(date,id){
+  if(!Object.hasOwn(stockDrafts[date]||{},id))return false;
+  const was=draftMeta[date]?.[id],p=prod(id);
+  return !p||!was||was.revision!==p.revision||was.unit!==p.unit||was.type!==p.type;
+}
+function conflicts(date){
+  return Object.keys(stockDrafts[date]||{}).filter(id=>draftConflict(date,id));
+}
+function renderDraftReview(){
+  const date=$('stockDate').value,box=$('draftReview'),ids=cloudPending?[]:conflicts(date);
+  const previousInputs=new Map(Array.from(box.querySelectorAll('input'),el=>[el.dataset.source,el.value]));
+  box.hidden=ids.length===0;
+  box.replaceChildren();
+  if(box.hidden)return;
+  const heading=document.createElement('h3');
+  heading.textContent='Revisa '+ids.length+(ids.length===1?' producto':' productos')+' antes de guardar';
+  box.append(heading);
+  for(const id of ids){
+    const p=prod(id),was=draftMeta[date]?.[id],raw=stockDrafts[date][id];
+    const row=document.createElement('div'),caption=document.createElement('div'),actions=document.createElement('div');
+    row.className='issue';actions.className='actions';
+    const previous=(was?.name||p?.name||id)+' · '+raw+' '+(was?uOf(was):'(unidad anterior sin verificar)');
+    caption.textContent=previous+(p?' → '+p.name+' · '+uOf(p)+' · revisa la cantidad':' · archivado o no disponible');
+    const resolve=value=>{
+      if(cloudBusy||cloudLoading||cloudPending||!cloudReady||countLocked||$('stockDate').value!==date||p!==prod(id))return;
+      if(value===null){
+        delete stockDrafts[date][id];if(draftMeta[date])delete draftMeta[date][id];
+      }else{
+        stockDrafts[date][id]=value;
+        (draftMeta[date]??=Object.create(null))[id]=describeProduct(p);
+      }
+      persistRecovery();renderStock();
+    };
+    if(p){
+      const input=document.createElement('input'),accept=document.createElement('button');
+      input.type='number';input.min='0';input.step='any';input.inputMode='decimal';
+      input.placeholder='Cantidad en '+uOf(p);input.setAttribute('aria-label',p.name+' en '+uOf(p));
+      input.dataset.source=JSON.stringify([date,id,p.revision,raw]);
+      if(previousInputs.has(input.dataset.source))input.value=previousInputs.get(input.dataset.source);
+      else if(was&&was.unit===p.unit&&was.type===p.type)input.value=raw;
+      accept.className='btn small';accept.textContent='Confirmar en '+uOf(p);
+      accept.onclick=()=>{
+        if(!input.value||!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0||
+            (p.type==='percent'&&input.valueAsNumber>100)){input.focus();return toast('Introduce una cantidad válida en '+uOf(p))}
+        resolve(input.value);
+      };
+      actions.append(input,accept);
+    }
+    const remove=document.createElement('button');remove.className='btn danger small';
+    remove.textContent='Quitar del borrador';
+    remove.onclick=()=>{if(confirm('¿Quitar solo '+previous+' de este conteo?'))resolve(null)};
+    actions.append(remove);row.append(caption,actions);box.append(row);
+  }
+}
 let remoteRefreshNeeded=false,cloudSyncTimer=null,realtimeSubscribed=false;
 let manualRefreshInProgress=false,lastVisibilityChangeAt=0,lastRevision=null,pollBusy=false,accessBusy=false,draftStorageWarned=false;
 function recoveryKey(){return cloudUser?'kitchen-v09-draft:'+cloudUser.id:null}
 function persistRecovery(){const key=recoveryKey();if(!key)return;try{
   if(!hasDraft()&&!cloudPending&&!countLocked){sessionStorage.removeItem(key);return}
-  sessionStorage.setItem(key,JSON.stringify({drafts:stockDrafts,pending:cloudPending,date:$('stockDate').value,locked:countLocked,receipt:$('countReceipt').textContent}));
+  sessionStorage.setItem(key,JSON.stringify({meta:draftMeta,drafts:stockDrafts,pending:cloudPending,date:$('stockDate').value,locked:countLocked,receipt:$('countReceipt').textContent}));
 }catch{if(!draftStorageWarned){draftStorageWarned=true;toast('El navegador no puede conservar el borrador al recargar. No cierres esta pestaña.',6500)}}}
 function restoreRecovery(){const key=recoveryKey();if(!key)return;try{
   const item=JSON.parse(sessionStorage.getItem(key)||'null');if(!item)return;
-  stockDrafts=Object.assign(Object.create(null),item.drafts||{});cloudPending=item.pending||null;
-  if(cloudPending){ownRequests.add(cloudPending.id);$('stockDate').value=cloudPending.date}
+  stockDrafts=Object.assign(Object.create(null),item.drafts||{});draftMeta=Object.assign(Object.create(null),item.meta||{});cloudPending=item.pending||null;
+  if(cloudPending){$('stockDate').value=cloudPending.date}
   else if(item.date){$('stockDate').value=item.date}
   countLocked=!!item.locked&&!cloudPending;if(countLocked)receipt(item.receipt||'Conteo confirmado · pulsa Nuevo conteo');
   if(hasDraft()||cloudPending)toast('Se recuperó tu borrador de esta pestaña',5000);
 }catch{toast('No se pudo recuperar el borrador anterior',5000)}}
 function clearRecovery(){try{const key=recoveryKey();if(key)sessionStorage.removeItem(key)}catch{}}
-async function getRevision(){const res=await cloudClient.rpc('kitchen_v09_revision');if(res.error)throw res.error;if(res.data===null){const e=Error('Tu acceso no está aprobado o fue suspendido. Contacta al administrador.');e.accessDenied=true;throw e}return res.data}
+// Ignore older polling responses after a manual refresh, a session switch or a new check.
+let checkSerial=0,verifyTimer=null,checkAgain=false;
+function timedRequest(builder){
+  if(typeof builder.abortSignal==='function'&&typeof AbortSignal.timeout==='function')
+    return builder.abortSignal(AbortSignal.timeout(15000));
+  return builder;
+}
+function requireAccess(res){
+  if(res.error?.code==='42501'||res.status===401||(!res.error&&res.data==null)){
+    const error=Error('No se pudo validar tu acceso. Inicia sesión o consulta al administrador.');
+    error.accessDenied=true;throw error;
+  }
+  if(res.error)throw res.error;
+  return res.data;
+}
+async function getRevision(){return requireAccess(await timedRequest(cloudClient.rpc('kitchen_v09_revision')))}
+function protectScreen(){
+  if(!cloudReady)return;
+  document.body.classList.add('checking-access');
+  $('accessCheckText').textContent='Comprobando tu acceso…';
+}
+function queueCheck(){
+  clearTimeout(verifyTimer);
+  verifyTimer=setTimeout(checkRemote,200);
+}
 async function checkRemote(){
- if(!cloudClient||!cloudInitFor||cloudBusy||cloudLoading||pollBusy||manualRefreshInProgress||document.hidden)return;
- const epoch=cloudEpoch;pollBusy=true;
- try{const revision=await getRevision();if(epoch!==cloudEpoch)return;
-   if(!cloudReady){await refreshCloud();return}
-   if(revision!==lastRevision){if(!remoteRefreshNeeded)remoteChange()}
-   else if(!remoteRefreshNeeded){clearRemoteBanner();cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole)}
-   if(window.kitchenUserRole==='admin')await loadAccessPanel();
- }catch(e){if(epoch===cloudEpoch){if(e.accessDenied)window.kitchenAccessDenied?.(e.message);else {cloudStatus('Nube: sin conexión · comprobación pendiente');$('cloudReload').style.display='inline-block'}}}
- finally{if(epoch===cloudEpoch)pollBusy=false}
+  if(!cloudClient||!cloudInitFor||!cloudReady||document.hidden)return;
+  if(cloudBusy||cloudLoading||pollBusy||manualRefreshInProgress){
+    checkAgain=true;return;
+  }
+  const epoch=cloudEpoch,serial=++checkSerial;
+  pollBusy=true;checkAgain=false;
+  try{
+    const revision=await getRevision();
+    if(epoch!==cloudEpoch||serial!==checkSerial||document.hidden)return;
+    document.body.classList.remove('checking-access');
+    if(revision!==lastRevision){if(!remoteRefreshNeeded)remoteChange()}
+    else{
+      remoteRefreshNeeded=false;clearTimeout(cloudSyncTimer);clearRemoteBanner();
+      cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole);
+    }
+    if(window.kitchenUserRole==='admin')loadAccessPanel();
+  }catch(e){
+    if(epoch!==cloudEpoch||serial!==checkSerial)return;
+    if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
+    else{
+      $('accessCheckText').textContent='Sin conexión. El borrador sigue en esta pestaña. Reintenta cuando tengas Internet.';
+      cloudStatus('Nube: sin conexión · comprobación pendiente');$('cloudReload').style.display='inline-block';
+    }
+  }finally{
+    if(epoch===cloudEpoch){pollBusy=false;if(checkAgain)queueCheck()}
+  }
 }
 function cloudStatus(message){$('cloudStatus').textContent=message}
 function showRemoteBanner(message){
@@ -803,28 +920,92 @@ function scheduleSafeRefresh(){
     if(!remoteRefreshNeeded)return;
     if(!canAutoRefresh()){scheduleSafeRefresh();return}
     const ok=await refreshCloud();
-    if(!ok)showRemoteBanner('No se pudo actualizar automáticamente. Comprueba la conexión y usa Actualizar vista.');
+    if(!ok&&cloudReady)showRemoteBanner('No se pudo actualizar automáticamente. Comprueba la conexión y usa Actualizar vista.');
   },600);
 }
 function hasDraft(){return Object.values(stockDrafts).some(o=>Object.values(o).some(v=>v!==''))}
-function updateDraftStatus(){const draft=stockDrafts[$('stockDate').value]||{},n=Object.values(draft).filter(v=>v!=='').length;$('saveState').textContent=cloudBusy&&cloudPending?'Guardando conteo…':cloudPending?'Envío pendiente de confirmación · reintenta el mismo conteo':countLocked?'Conteo guardado · pulsa Nuevo conteo':n?n+' cantidades en borrador · aún sin guardar':'Introduce las cantidades del conteo';setBusyUI()}
-function setBusyUI(){const blocked=!cloudReady||cloudBusy||cloudLoading;$('saveStock').disabled=blocked||countLocked||(!cloudPending&&!Object.values(stockDrafts[$('stockDate').value]||{}).some(v=>v!==''));$('newCount').disabled=blocked||!!cloudPending;$('stockDate').disabled=blocked||countLocked||!!cloudPending;$('addProduct').disabled=blocked;$('addCat').disabled=blocked;$('cloudReload').disabled=cloudBusy||cloudLoading;$('logoutButton').disabled=cloudBusy||cloudLoading;document.querySelectorAll('#stockItems input[data-value]').forEach(el=>el.disabled=blocked||countLocked||!!cloudPending);document.querySelectorAll('#stockItems [data-edit],#productList button').forEach(el=>el.disabled=blocked);$('syncBannerReload').disabled=cloudBusy||cloudLoading||!!cloudPending;$('cloudReload').disabled=cloudBusy||cloudLoading||!!cloudPending;if(remoteRefreshNeeded&&!blocked&&!cloudPending)scheduleSafeRefresh()}
-function captureDraft(){if(!cloudReady||cloudBusy||cloudPending||countLocked)return;const date=curDate||$('stockDate').value;const d=stockDrafts[date]||(stockDrafts[date]=Object.create(null));document.querySelectorAll('#stockItems [data-value]').forEach(i=>{if(i.value==='')delete d[i.dataset.value];else d[i.dataset.value]=i.value});persistRecovery();updateDraftStatus()}
+function updateDraftStatus(){
+  const date=$('stockDate').value,draft=stockDrafts[date]||{};
+  const n=Object.values(draft).filter(v=>v!=='').length;
+  $('saveState').textContent=cloudBusy&&cloudPending?'Guardando conteo…':
+    cloudPending?'Envío pendiente de confirmación · reintenta el mismo conteo':
+    countLocked?'Conteo guardado · pulsa Nuevo conteo':!date?'Elige la fecha del conteo':
+    conflicts(date).length?'Revisa los productos que cambiaron':
+    n?n+' cantidades en borrador · aún sin guardar':'Introduce las cantidades del conteo';
+  renderDraftReview();setBusyUI();
+}
+function setBusyUI(){
+  const blocked=!cloudReady||cloudBusy||cloudLoading,date=$('stockDate').value;
+  const affected=new Set(conflicts(date));
+  $('saveStock').disabled=blocked||countLocked||(!cloudPending&&(
+    !date||affected.size>0||!Object.values(stockDrafts[date]||{}).some(v=>v!=='')));
+  $('newCount').disabled=blocked||!!cloudPending;
+  $('stockDate').disabled=blocked||countLocked||!!cloudPending;
+  $('addProduct').disabled=$('addCat').disabled=blocked;
+  $('logoutButton').disabled=cloudBusy||cloudLoading;
+  document.querySelectorAll('#stockItems input[data-value]').forEach(el=>{
+    el.disabled=blocked||countLocked||!!cloudPending||!date||affected.has(el.dataset.value);
+  });
+  document.querySelectorAll('#draftReview input,#draftReview button,#stockItems [data-edit],#productList button')
+    .forEach(el=>el.disabled=blocked);
+  $('syncBannerReload').disabled=$('cloudReload').disabled=cloudBusy||cloudLoading||!!cloudPending;
+  if(checkAgain&&!cloudLoading&&!cloudBusy&&!pollBusy)queueCheck();
+}
 function receipt(message){const el=$('countReceipt');el.textContent=message;el.style.display=message?'block':'none'}
 function renderCloudState(){setupSelects();renderDashboard();renderStock();renderProducts();renderHistory();renderAnalysis();renderRecipes();renderInbox();updProg();updateDraftStatus()}
-async function allRows(table,columns,orders){let out=[];for(let start=0;;start+=500){let q=cloudClient.from(table).select(columns);for(const o of orders)q=q.order(o);const res=await q.range(start,start+499);if(res.error)throw res.error;out.push(...res.data);if(res.data.length<500)return out;}}
-async function refreshCloud(){if(!cloudClient||cloudLoading)return false;const epoch=cloudEpoch,generation=cloudGeneration;cloudLoading=true;setBusyUI();cloudStatus('Nube: cargando datos de pruebas…');try{
- const revisionStart=await getRevision();
-const [p,c,s,ck]=await Promise.all([allRows('products','id,name,category,control_type,unit,min_value,initial_value,pack_qty,pack_unit,note,aliases,is_active,control_every_days,revision',['id']),allRows('categories','name,sort_order',['sort_order','name']),allRows('inventory_snapshots','id,stock_date,saved_at,created_by,request_id',['saved_at','id']),allRows('stock_checks','stock_date,product_id,checked_at',['stock_date','product_id'])]);
-const v=await allRows('inventory_values','snapshot_id,product_id,value',['snapshot_id','product_id']);const revisionEnd=await getRevision();if(epoch!==cloudEpoch)return false;
-const by=new Map(s.map(row=>[row.id,{id:row.id,date:row.stock_date,savedAt:Date.parse(row.saved_at),createdBy:row.created_by,values:Object.create(null)}]));
-v.forEach(row=>{const snap=by.get(row.snapshot_id);if(snap)snap.values[row.product_id]=row.value===null?null:Number(row.value)});
-cloudAllProducts=p.map(row=>({id:row.id,name:row.name,cat:row.category,type:row.control_type,unit:row.unit,min:Number(row.min_value),initial:row.initial_value,packQty:row.pack_qty,packUnit:row.pack_unit,note:row.note,alias:row.aliases,controlEvery:row.control_every_days,revision:row.revision,active:row.is_active}));
-data.products=cloudAllProducts.filter(p=>p.active);data.cats=c.map(x=>x.name);cats.splice(0,cats.length,...data.cats);data.snapshots=[...by.values()];data.checks=Object.create(null);ck.forEach(x=>(data.checks[x.stock_date]||(data.checks[x.stock_date]=Object.create(null)))[x.product_id]=Date.parse(x.checked_at));
-cloudReady=true;window.kitchenCloudReady=true;document.querySelector('main').inert=false;document.body.classList.remove('auth-locked');renderCloudState();
-lastRevision=revisionStart;const changed=generation!==cloudGeneration||revisionStart!==revisionEnd;remoteRefreshNeeded=changed;if(changed){showRemoteBanner('Llegaron nuevos cambios durante la actualización. Se comprobarán de nuevo.');cloudStatus('Nube: hay cambios nuevos · actualizar');}else{clearRemoteBanner();cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole);}return true;
-}catch(e){if(epoch===cloudEpoch){if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return false}cloudReady=false;window.kitchenCloudReady=false;cloudStatus('Nube: error de lectura · actualizar');$('cloudReload').style.display='inline-block';toast('No se pudieron leer los datos: '+e.message,7000)}return false;}finally{if(epoch===cloudEpoch){cloudLoading=false;setBusyUI()}}}
-function remoteChange(){cloudGeneration++;remoteRefreshNeeded=true;cloudStatus('Nube: cambios detectados · sincronizando');scheduleSafeRefresh()}
+function decodeInventory(raw,known){
+  const products=raw.products.map(r=>({id:r.id,name:r.name,cat:r.category,type:r.control_type,
+    unit:r.unit,min:Number(r.min_value),initial:r.initial_value,packQty:r.pack_qty,packUnit:r.pack_unit,
+    note:r.note,alias:r.aliases,controlEvery:r.control_every_days,revision:r.revision,active:r.is_active}));
+  const snapshots=raw.snapshots.map(s=>{
+    const values=s.values===null?known.get(s.id):s.values;
+    if(!values||typeof values!=='object')throw Error('Conteo incompleto. Reintenta la carga.');
+    return {id:s.id,date:s.date,savedAt:Date.parse(s.savedAt),createdBy:s.createdBy,values};
+  });
+  const checks=Object.create(null);
+  for(const row of raw.checks)(checks[row.date]??=Object.create(null))[row.id]=Date.parse(row.at);
+  return {products,snapshots,cats:raw.cats,checks};
+}
+async function readInventory(backup=false){
+  const known=new Map(backup?[]:data.snapshots.map(s=>[s.id,s.values]));
+  const raw=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v091_read',{
+    p_cached:[...known.keys()],p_export:backup
+  })));
+  const payload=decodeInventory(raw,known);
+  if(!raw.revision||!Array.isArray(payload.cats))throw Error('Respuesta incompleta');
+  if(backup&&payload.snapshots.reduce((n,s)=>n+Object.keys(s.values).length,0)!==raw.valueCount)
+    throw Error('Faltan cantidades. Vuelve a generar la copia.');
+  return {payload,revision:raw.revision,asOf:raw.asOf};
+}
+async function refreshCloud(){
+  if(!cloudClient||cloudLoading)return false;
+  const epoch=cloudEpoch;
+  ++checkSerial;cloudLoading=true;clearTimeout(cloudSyncTimer);setBusyUI();
+  cloudStatus('Nube: cargando datos de pruebas…');
+  try{
+    const {payload,revision}=await readInventory();
+    if(epoch!==cloudEpoch)return false;
+    cloudAllProducts=payload.products;
+    Object.assign(data,payload,{products:cloudAllProducts.filter(p=>p.active)});
+    cats.splice(0,cats.length,...data.cats);
+    lastRevision=revision;remoteRefreshNeeded=false;clearRemoteBanner();
+    cloudReady=true;window.kitchenCloudReady=true;
+    renderCloudState();
+    document.querySelector('main').inert=false;
+    document.body.classList.remove('auth-locked');
+    cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole);
+    if(document.hidden)protectScreen();
+    return true;
+  }catch(e){
+    if(epoch===cloudEpoch){
+      if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return false}
+      cloudStatus('Nube: error de lectura · actualizar');$('cloudReload').style.display='inline-block';
+      toast('No se pudieron leer los datos. Revisa la conexión y reintenta.',7000);
+    }
+    return false;
+  }finally{if(epoch===cloudEpoch){cloudLoading=false;setBusyUI()}}
+}
+function remoteChange(){remoteRefreshNeeded=true;cloudStatus('Nube: cambios detectados · sincronizando');scheduleSafeRefresh()}
 async function manualCloudRefresh(){
   if(cloudBusy||cloudLoading||manualRefreshInProgress)return;
   if(cloudPending)return toast('Confirma primero el conteo pendiente, usando Guardar conteo',6000);
@@ -840,32 +1021,148 @@ async function manualCloudRefresh(){
       'Datos actualizados · las cantidades de tu borrador se conservaron',5000);
   }finally{
     manualRefreshInProgress=false;
-    if(remoteRefreshNeeded)scheduleSafeRefresh();
+    if(checkAgain)queueCheck();
   }
 }
 $('cloudReload').onclick=manualCloudRefresh;
 $('syncBannerReload').onclick=manualCloudRefresh;
-async function saveCloudCount(){if(!cloudReady||cloudBusy||cloudLoading||countLocked)return;const date=$('stockDate').value,draft=stockDrafts[date]||{},values=Object.create(null);
-if(cloudPending){if(cloudPending.date!==date)return toast('Finaliza el envío pendiente primero');Object.assign(values,cloudPending.values);}
-else{for(const [id,str] of Object.entries(draft)){if(str==='')continue;const p=prod(id),value=Number(str);if(!p||!Number.isFinite(value)||value<0||(p.type==='percent'&&value>100))return toast('Cantidad inválida o producto archivado: '+(p?.name||id),6000);values[id]=value;}if(!date||!Object.keys(values).length)return toast('Introduce al menos una cantidad');cloudPending={date,values:{...values},id:crypto.randomUUID()};persistRecovery();}
-cloudBusy=true;ownRequests.add(cloudPending.id);updateDraftStatus();try{const res=await cloudClient.rpc('save_inventory_count',{p_stock_date:cloudPending.date,p_values:cloudPending.values,p_request_id:cloudPending.id});if(res.error)throw res.error;if(!res.data)throw Error('No llegó la confirmación del servidor');
-const n=Object.keys(cloudPending.values).length;delete stockDrafts[date];cloudPending=null;countLocked=true;receipt('✓ Conteo guardado con éxito · '+fmt(date)+' · '+n+' productos. Pulsa Nuevo conteo para registrar otro.');persistRecovery();const fresh=await refreshCloud();toast(fresh?'Conteo guardado correctamente':'Conteo confirmado · actualiza la vista');
-}catch(e){if(['22023','42501','23503','23514'].includes(e.code)){ownRequests.delete(cloudPending.id);cloudPending=null;persistRecovery();toast('Conteo rechazado: '+e.message+' · revisa los valores y vuelve a guardar.',8000)}else{toast('Guardado sin confirmar: '+e.message+' · pulsa Guardar conteo para reintentar.',8000);}}
-finally{cloudBusy=false;updateDraftStatus()}}
-async function writeProductPatch(p,patch,label){if(!cloudReady||cloudBusy||cloudLoading)return false;cloudBusy=true;setBusyUI();const token=p.id+'|'+(p.revision+1);ownProductWrites.add(token);try{const res=await cloudClient.from('products').update(patch).eq('id',p.id).eq('revision',p.revision).select('id,revision').maybeSingle();if(res.error)throw res.error;if(!res.data){ownProductWrites.delete(token);remoteChange();toast('Conflicto: otra sesión cambió el producto. Cierra la edición, actualiza y revisa antes de guardar.',8000);return false;}const fresh=await refreshCloud();toast(fresh?label:label+' · actualización de vista pendiente');return true;}catch(e){ownProductWrites.delete(token);toast('No se pudo guardar: '+e.message,7000);return false;}finally{cloudBusy=false;setBusyUI()}}
-window.initializeKitchenCloud=async function(client,knownUser){if(!client)return;const user=knownUser||(await client.auth.getUser()).data?.user;if(!user)return;if(cloudInitFor===user.id)return;cloudInitFor=user.id;cloudClient=client;cloudUser=user;const epoch=++cloudEpoch;cloudStatus('Nube: comprobando permisos…');document.querySelector('main').inert=true;try{
-const res=await client.from('profiles').select('role,access_status').eq('id',user.id).single();if(epoch!==cloudEpoch)return;if(res.error)throw res.error;if(res.data?.access_status!=='approved'||!['admin','editor'].includes(res.data?.role)){window.kitchenAccessDenied?.('Tu cuenta aún no tiene acceso aprobado. Contacta al administrador.');return}window.kitchenUserRole=res.data.role;$('usersNav').hidden=res.data.role!=='admin';restoreRecovery();
-if(cloudChannel)await client.removeChannel(cloudChannel);realtimeSubscribed=false;
-cloudChannel=client.channel('kitchen-v09-'+crypto.randomUUID()).on('postgres_changes',{event:'INSERT',schema:'public',table:'inventory_snapshots'},e=>{if(!ownRequests.has(e.new?.request_id))remoteChange()}).on('postgres_changes',{event:'*',schema:'public',table:'products'},e=>{const row=e.new||{},token=row.id+'|'+row.revision;if(row.updated_by===cloudUser?.id&&ownProductWrites.has(token)){ownProductWrites.delete(token);return}remoteChange()}).on('postgres_changes',{event:'*',schema:'public',table:'categories'},remoteChange).subscribe(status=>{if(status==='SUBSCRIBED'){realtimeSubscribed=true;if(remoteRefreshNeeded)scheduleSafeRefresh();else checkRemote()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){realtimeSubscribed=false;if(epoch===cloudEpoch)cloudStatus('Nube: comprobación periódica activa')}});
-const ok=await refreshCloud();if(ok&&window.kitchenUserRole==='admin')loadAccessPanel();if(!ok&&epoch===cloudEpoch){cloudInitFor='';window.kitchenAuthMessage?.('No se pudo cargar el inventario. Comprueba la conexión e inicia sesión de nuevo.')}}catch(e){if(epoch===cloudEpoch){cloudInitFor='';cloudStatus('Nube: acceso pendiente');window.kitchenAuthMessage?.('No se pudo verificar el acceso. Comprueba la conexión e inicia sesión de nuevo.')}}
+async function saveCloudCount(){
+  if(!cloudReady||cloudBusy||cloudLoading||countLocked)return;
+  const epoch=cloudEpoch,date=$('stockDate').value;
+  if(cloudPending){
+    if(cloudPending.date!==date)return toast('Finaliza el envío pendiente primero');
+  }else{
+    if(conflicts(date).length)return toast('Revisa los cambios antes de guardar');
+    const values=Object.create(null),expected=Object.create(null);
+    for(const [id,str] of Object.entries(stockDrafts[date]||{})){
+      if(str==='')continue;
+      const p=prod(id),value=Number(str);
+      if(!p||!Number.isFinite(value)||value<0||(p.type==='percent'&&value>100))
+        return toast('Cantidad inválida para '+(p?.name||id),6000);
+      values[id]=value;expected[id]=draftMeta[date][id];
+    }
+    if(!date||!Object.keys(values).length)return toast('Introduce al menos una cantidad');
+    cloudPending={date,values,expected,id:crypto.randomUUID()};persistRecovery();
+  }
+  cloudBusy=true;updateDraftStatus();
+  try{
+    const res=await timedRequest(cloudClient.rpc('kitchen_v091_save',{
+      p_stock_date:date,p_values:cloudPending.values,p_request_id:cloudPending.id,p_expected:cloudPending.expected||null
+    }));
+    if(epoch!==cloudEpoch)return;
+    requireAccess(res);
+    const n=Object.keys(cloudPending.values).length;
+    delete stockDrafts[date];delete draftMeta[date];cloudPending=null;countLocked=true;
+    receipt('✓ Conteo guardado con éxito · '+fmt(date)+' · '+n+' productos. Pulsa Nuevo conteo para registrar otro.');
+    persistRecovery();renderStock();
+    const fresh=await refreshCloud();
+    if(epoch===cloudEpoch)toast(fresh?'Conteo guardado correctamente':'Conteo confirmado · actualiza la vista');
+  }catch(e){
+    if(epoch!==cloudEpoch)return;
+    if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return}
+    if(['KC091','22023','23503','23514'].includes(e.code)){
+      cloudPending=null;persistRecovery();
+      if(e.code==='KC091'){
+        const loaded=await refreshCloud();
+        if(epoch!==cloudEpoch)return;
+        if(!loaded)showRemoteBanner('El catálogo cambió. Actualiza la vista para revisar el borrador.');
+        toast('Conteo sin guardar. Revisa los productos modificados. Las demás cantidades se conservaron.',7000);
+        if(loaded)$('draftReview').scrollIntoView({block:'center'});
+      }else toast('Conteo rechazado. '+e.message,8000);
+    }else toast('Guardado sin confirmar. Reintenta el mismo conteo con Guardar conteo.',8000);
+  }finally{if(epoch===cloudEpoch){cloudBusy=false;updateDraftStatus()}}
+}
+async function writeProductPatch(p,patch,label){
+  if(!cloudReady||cloudBusy||cloudLoading)return false;
+  const epoch=cloudEpoch;
+  cloudBusy=true;setBusyUI();
+  try{
+    const res=await timedRequest(cloudClient.from('products').update(patch).eq('id',p.id)
+      .eq('revision',p.revision).select('id,revision').maybeSingle());
+    if(epoch!==cloudEpoch)return false;
+    if(res.error)throw res.error;
+    if(!res.data){
+      remoteChange();queueCheck();
+      toast('Otra sesión cambió el producto. Cierra la edición, actualiza y revisa antes de guardar.',8000);
+      return false;
+    }
+    const fresh=await refreshCloud();
+    if(epoch!==cloudEpoch)return false;
+    toast(fresh?label:label+' · actualización de vista pendiente');
+    return true;
+  }catch(e){
+    if(epoch===cloudEpoch){toast('No se pudo confirmar el cambio. Actualiza la vista y revisa el producto.',7000);queueCheck()}
+    return false;
+  }finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI()}}
+}
+function adminControls(allowed){
+  $('usersNav').hidden=$('backupNav').hidden=$('exportData').hidden=!allowed;
+  $('exportData').disabled=!allowed;
+}
+window.initializeKitchenCloud=async function(client,user){
+  if(!client||!user||cloudInitFor===user.id)return;
+  cloudClient=client;cloudUser=user;cloudInitFor=user.id;
+  const epoch=++cloudEpoch;
+  cloudStatus('Nube: comprobando permisos…');document.querySelector('main').inert=true;
+  const fail=()=>{
+    if(epoch!==cloudEpoch)return;
+    cloudInitFor='';cloudReady=false;
+    window.kitchenAuthMessage('No se pudo cargar el inventario. Comprueba la conexión y reintenta.');
+  };
+  try{
+    const res=await timedRequest(client.from('profiles').select('role,access_status').eq('id',user.id).single());
+    if(epoch!==cloudEpoch)return;
+    if(res.error)throw res.error;
+    if(res.data?.access_status!=='approved'||!['admin','editor'].includes(res.data?.role)){
+      window.kitchenAccessDenied('Tu cuenta no tiene acceso aprobado. Contacta al administrador.');return;
+    }
+    window.kitchenUserRole=res.data.role;adminControls(res.data.role==='admin');restoreRecovery();
+    if(!await refreshCloud()){fail();return}
+    if(epoch!==cloudEpoch)return;
+    window.kitchenLoaded();
+    if(window.kitchenUserRole==='admin')loadAccessPanel();
+  }catch(e){fail();return}
+  // Realtime is a hint. Compare the revision before displaying a warning,
+  // including when a delayed notification refers to our own completed write.
+  const changed=()=>{if(epoch===cloudEpoch)queueCheck()};
+  try{
+    cloudChannel=client.channel('kitchen-v09-'+crypto.randomUUID());
+    for(const table of ['inventory_snapshots','products','categories','stock_checks'])
+      cloudChannel.on('postgres_changes',{event:'*',schema:'public',table},changed);
+    cloudChannel.subscribe(status=>{
+      if(epoch!==cloudEpoch)return;
+      realtimeSubscribed=status==='SUBSCRIBED';
+      if(realtimeSubscribed)changed();
+    });
+  }catch{cloudStatus('Nube: comprobación periódica activa')}
 };
-window.resetKitchenCloudSession=function(){clearRecovery();++cloudEpoch;lastRevision=null;pollBusy=false;accessBusy=false;$('usersNav').hidden=true;$('accessBadge').textContent='';$('accessRequests').textContent='';$('accessUsers').textContent='';manualRefreshInProgress=false;lastVisibilityChangeAt=0;clearTimeout(cloudSyncTimer);cloudSyncTimer=null;remoteRefreshNeeded=false;realtimeSubscribed=false;clearRemoteBanner();if(cloudChannel&&cloudClient)cloudClient.removeChannel(cloudChannel);cloudChannel=null;cloudClient=null;cloudUser=null;cloudInitFor='';cloudReady=false;cloudBusy=false;cloudLoading=false;cloudPending=null;countLocked=false;stockDrafts=Object.create(null);ownRequests.clear();ownProductWrites.clear();cloudAllProducts=[];window.kitchenCloudReady=false;window.kitchenUserRole=null;data=load();cats.splice(0,cats.length);document.querySelector('main').inert=true;receipt('');renderCloudState();showTab('dashboard');cloudStatus('Nube: desconectada');}
-$('newCount').onclick=()=>{if(!cloudReady||cloudBusy||cloudPending)return;const date=$('stockDate').value;if(Object.values(stockDrafts[date]||{}).some(v=>v!=='')&&!confirm('¿Descartar el borrador de este conteo?'))return;delete stockDrafts[date];countLocked=false;receipt('');persistRecovery();renderStock();updateDraftStatus()};
+window.resetKitchenCloudSession=function(){
+  document.body.classList.add('auth-locked');document.body.classList.remove('checking-access');
+  clearRecovery();++cloudEpoch;++checkSerial;
+  clearTimeout(verifyTimer);clearTimeout(cloudSyncTimer);
+  checkAgain=pollBusy=accessBusy=manualRefreshInProgress=remoteRefreshNeeded=realtimeSubscribed=false;
+  lastRevision=null;lastVisibilityChangeAt=0;clearRemoteBanner();adminControls(false);
+  if(cloudChannel&&cloudClient)cloudClient.removeChannel(cloudChannel);
+  cloudChannel=cloudClient=cloudUser=cloudPending=null;cloudInitFor='';
+  cloudReady=cloudBusy=cloudLoading=countLocked=window.kitchenCloudReady=false;
+  stockDrafts=Object.create(null);draftMeta=Object.create(null);
+  cloudAllProducts=[];window.kitchenUserRole=null;
+  $('modal').classList.remove('on');$('modal').onclick=null;
+  for(const id of ['modal','toasts','accessBadge','accessRequests','accessUsers','accessStatus','acBox','pHint',
+      'draftReview','vAsk','vTxt','vOut','signedInEmail'])$(id).replaceChildren();
+  for(const id of ['pName','newCat','stockSearch','waNum','pNote','pInit','pPack','pAlias','loginPassword',
+      'newPassword','confirmNewPassword','accessName','accessEmail','recoveryEmail','loginEmail','vcmd'])$(id).value='';
+  $('stockDate').value=$('dashDate').value=today();
+  acList=[];acI=-1;anData=null;data=load();cats.splice(0,cats.length);
+  document.querySelector('main').inert=true;receipt('');renderCloudState();showTab('dashboard');
+  cloudStatus('Nube: desconectada');
+}
+$('newCount').onclick=()=>{if(!cloudReady||cloudBusy||cloudPending)return;const date=$('stockDate').value;if(Object.values(stockDrafts[date]||{}).some(v=>v!=='')&&!confirm('¿Descartar el borrador de este conteo?'))return;delete stockDrafts[date];delete draftMeta[date];countLocked=false;receipt('');persistRecovery();renderStock();updateDraftStatus()};
 addEventListener('beforeunload',e=>{if(hasDraft()||cloudPending){e.preventDefault();e.returnValue='';}});
 // On mobile, resynchronize after returning to Chrome; otherwise keep edits untouched.
 document.addEventListener('visibilitychange',()=>{
   lastVisibilityChangeAt=Date.now();
-  if(!document.hidden)checkRemote();
+  if(document.hidden){++checkSerial;protectScreen()}else checkRemote();
 });
 window.addEventListener('focus',()=>{
   // A tab switch triggers both visibilitychange and focus on mobile browsers.
@@ -874,23 +1171,42 @@ window.addEventListener('focus',()=>{
   checkRemote();
 });
 setInterval(checkRemote,30000);
-window.addEventListener('online',checkRemote);window.addEventListener('offline',()=>{if(cloudClient)cloudStatus('Nube: sin Internet · borrador protegido en esta pestaña')});
+window.addEventListener('online',()=>{protectScreen();checkRemote()});window.addEventListener('offline',()=>{if(cloudClient)cloudStatus('Nube: sin Internet · borrador protegido en esta pestaña')});
 window.addEventListener('pagehide',persistRecovery);
+window.addEventListener('pageshow',e=>{if(e.persisted){protectScreen();checkRemote()}});
+$('checkAccess').onclick=checkRemote;
+$('exitCurtain').onclick=$('exitRetry').onclick=()=>$('logoutButton').click();
 /* ===== Administración de acceso ===== */
 const requestState={pending:'Pendiente',inviting:'Enviando invitación',invite_failed:'Invitación pendiente de reintento',approved:'Aprobada',rejected:'Rechazada'};
 const accountState={pending:'Pendiente de aprobación',approved:'Aprobado',suspended:'Suspendido'};
-const emailState={not_configured:'Correo al admin sin configurar',sent:'Aviso enviado al admin',failed:'No se pudo enviar el aviso al admin'};
+const emailState={
+  not_configured:'Correo al admin sin configurar',sent:'Aviso aceptado · entrega sin confirmar',
+  queued:'Aviso en cola',scheduled:'Aviso programado',failed:'Falló el envío del aviso',
+  delivered:'Aviso entregado al servidor de correo',delivery_delayed:'Entrega demorada',
+  bounced:'Correo rechazado por el servidor',suppressed:'Envío bloqueado',canceled:'Envío cancelado',
+  opened:'Aviso registrado como abierto',clicked:'Clic registrado',complained:'Marcado como spam'
+};
 async function loadAccessPanel(){
  if(!cloudClient||window.kitchenUserRole!=='admin'||accessBusy)return;
  const epoch=cloudEpoch;accessBusy=true;
- try{const res=await cloudClient.rpc('kitchen_v09_admin_list');if(res.error)throw res.error;if(epoch!==cloudEpoch)return;
+ try{const res=await timedRequest(cloudClient.rpc('kitchen_v09_admin_list'));if(res.error)throw res.error;if(epoch!==cloudEpoch)return;
    const requests=res.data.requests||[],users=res.data.users||[];
    const pending=requests.filter(r=>['pending','invite_failed','inviting'].includes(r.status)).length;
    $('accessBadge').textContent=pending?'('+pending+')':'';
    $('accessRequests').innerHTML=requests.length?requests.map(r=>{
      const canRetry=r.status==='inviting'&&Date.now()-Date.parse(r.decided_at)>600000;
      const actions=['pending','invite_failed'].includes(r.status)||canRetry;
-     return '<div class="access-row"><div><b>'+esc(r.display_name)+'</b><div>'+esc(r.email)+'</div><small class="note">'+esc(requestState[r.status]||r.status)+' · '+esc(emailState[r.admin_email_status]||'')+'</small></div><div class="actions">'+(actions?'<button class="btn small" data-access-action="invite" data-access-id="'+esc(r.id)+'">Aprobar e invitar</button>'+(r.status==='inviting'?'':'<button class="btn danger small" data-access-action="reject" data-access-id="'+esc(r.id)+'">Rechazar</button>'):'')+'</div></div>';
+     const button=(action,label,danger=false)=>'<button class="btn small'+(danger?' danger':'')+'" data-access-action="'+action+'" data-access-id="'+esc(r.id)+'">'+label+'</button>';
+     const buttons=[];
+     if(actions)buttons.push(button('invite','Aprobar e invitar'));
+     if(actions&&r.status!=='inviting')buttons.push(button('reject','Rechazar',true));
+     if(r.status==='rejected'&&!r.invited_user_id)buttons.push(button('reopen','Reabrir solicitud'));
+     if(r.provider_id)buttons.push(button('delivery','Consultar entrega'));
+     const event=r.delivery_event||r.admin_email_status;
+     const time=r.delivery_checked_at?' · '+new Date(r.delivery_checked_at).toLocaleString('es'):'';
+     return '<div class="access-row"><div><b>'+esc(r.display_name)+'</b><div>'+esc(r.email)+'</div><small class="note">'+
+       esc(requestState[r.status]||r.status)+' · '+esc(emailState[event]||'Entrega sin confirmar')+esc(time)+
+       '</small></div><div class="actions">'+buttons.join('')+'</div></div>';
    }).join(''):'<div class="empty">No hay solicitudes de acceso.</div>';
    $('accessUsers').innerHTML=users.map(u=>'<div class="access-row"><div><b>'+esc(u.display_name||u.email||'Usuario')+'</b><div>'+esc(u.email||'')+'</div><small class="note">'+esc(u.role==='admin'?'Administrador':'Editor')+' · '+esc(accountState[u.access_status]||u.access_status)+(u.confirmed?' · Correo confirmado':' · Correo sin confirmar')+'</small></div><div class="actions">'+(u.role==='admin'?'':u.access_status==='approved'?'<button class="btn danger small" data-access-action="suspended" data-access-id="'+esc(u.id)+'">Suspender</button>':'<button class="btn small" data-access-action="approved" data-access-id="'+esc(u.id)+'">'+(u.access_status==='suspended'?'Reactivar':'Aprobar cuenta existente')+'</button>')+'</div></div>').join('');
    $('accessStatus').textContent='Solicitudes actualizadas';
@@ -900,16 +1216,18 @@ async function loadAccessPanel(){
 $('reloadAccess').onclick=loadAccessPanel;
 $('users').addEventListener('click',async e=>{
  const btn=e.target.closest('[data-access-action]');if(!btn||accessBusy||!cloudClient||window.kitchenUserRole!=='admin')return;
- const id=btn.dataset.accessId,action=btn.dataset.accessAction;
- const question=action==='invite'?'¿Aprobar esta solicitud y enviar una invitación por correo?':action==='reject'?'¿Rechazar esta solicitud?':action==='suspended'?'¿Suspender esta cuenta? Su historial se conserva.':'¿Autorizar esta cuenta existente? Comprueba primero que pertenece a un empleado autorizado. Si el correo no está confirmado, seguirá sin acceso.';
- if(!confirm(question))return;accessBusy=true;btn.disabled=true;
+ const epoch=cloudEpoch,id=btn.dataset.accessId,action=btn.dataset.accessAction;
+ const question=action==='reopen'?'¿Volver a dejar esta solicitud pendiente? No se concederá acceso ni se enviará correo.':action==='invite'?'¿Aprobar esta solicitud y enviar una invitación por correo?':action==='reject'?'¿Rechazar esta solicitud?':action==='suspended'?'¿Suspender esta cuenta? Su historial se conserva.':'¿Autorizar esta cuenta existente? Comprueba primero que pertenece a un empleado autorizado. Si el correo no está confirmado, seguirá sin acceso.';
+ if(action!=='delivery'&&!confirm(question))return;accessBusy=true;btn.disabled=true;
  try{let res;
-   if(action==='invite')res=await cloudClient.functions.invoke('kitchen-v09-access',{body:{action,id}});
+   if(action==='invite'||action==='delivery')res=await cloudClient.functions.invoke('kitchen-v09-access',{body:{action,id}});
+   else if(action==='reopen')res=await cloudClient.rpc('kitchen_v091_reopen',{p_id:id});
+
    else if(action==='reject')res=await cloudClient.rpc('kitchen_v09_reject',{p_id:id});
    else res=await cloudClient.rpc('kitchen_v09_set_access',{p_user:id,p_status:action});
    if(res.error){let message=res.error.message;try{const body=await res.error.context?.json();message=body?.error||message}catch{}throw Error(message)}
-   toast(action==='invite'?'Invitación enviada y acceso aprobado · falta confirmación del correo':'Estado actualizado');
- }catch(e){toast(e.message,8000)}finally{accessBusy=false;btn.disabled=false;loadAccessPanel()}
+   if(epoch===cloudEpoch)toast(action==='invite'?'Invitación enviada y acceso aprobado · falta confirmación del correo':'Estado actualizado');
+ }catch(e){if(epoch===cloudEpoch)toast(e.message,8000)}finally{if(epoch===cloudEpoch){accessBusy=false;btn.disabled=false;loadAccessPanel()}}
 });
 $('productList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit-product]'),archive=e.target.closest('[data-archive-product]');if(edit)editProduct(edit.dataset.editProduct);if(archive)removeProduct(archive.dataset.archiveProduct)});
 /* ===== Eventos e inicio ===== */
@@ -918,7 +1236,29 @@ $('historyPick').onchange=historyDetail;$('historyCmp').onchange=historyDetail;$
 $('analysisPeriod').onchange=renderAnalysis;$('anA').onchange=renderAnalysis;$('anB').onchange=renderAnalysis;$('refreshAnalysis').onclick=renderAnalysis;
 $('goStock').onclick=()=>showTab('stock');
 $('fillDemo').onclick=null;
-$('exportData').onclick=async()=>{if(!cloudReady||cloudBusy||cloudLoading||cloudPending)return toast('Espera a la conexión y confirma los envíos pendientes');if(!await refreshCloud())return toast('No se pudo comprobar la copia; inténtalo de nuevo');const copy={...data,products:cloudAllProducts,environment:'TEST',exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'});saveBlob(blob,'kitchen-test-v09-'+today()+'.json')};
+$('exportData').onclick=async()=>{
+  if(window.kitchenUserRole!=='admin')return;
+  if(!cloudReady||cloudBusy||cloudLoading||cloudPending)return toast('Espera a la conexión y confirma los envíos pendientes');
+  const epoch=cloudEpoch;
+  cloudBusy=true;setBusyUI();$('exportData').disabled=true;
+  try{
+    for(let attempt=0;attempt<2;attempt++){
+      const {payload,revision,asOf}=await readInventory(true);
+      if(epoch!==cloudEpoch)return;
+      const end=await getRevision();
+      if(epoch!==cloudEpoch||window.kitchenUserRole!=='admin'||document.hidden)return;
+      if(end!==revision)continue;
+      const copy={...data,...payload,environment:'TEST',exportedAt:asOf,revision};
+      saveBlob(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),'kitchen-test-v09-'+today()+'.json');
+      return;
+    }
+    toast('Hubo cambios durante la copia. Reintenta cuando terminen de guardar.',7000);
+  }catch(e){
+    if(epoch!==cloudEpoch)return;
+    if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
+    else toast('No se pudo verificar la copia. Inténtalo de nuevo.',6500);
+  }finally{if(epoch===cloudEpoch){cloudBusy=false;$('exportData').disabled=false;setBusyUI();queueCheck()}}
+};
 $('importFile').disabled=true;document.querySelector('label[for="importFile"]').style.display='none';$('resetData').disabled=true;$('resetData').textContent='Restablecimiento bloqueado';
 $('waNum').value=data.settings.wa||'';$('waNum').oninput=()=>{data.settings.wa=$('waNum').value;persist()};
 $('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
@@ -927,7 +1267,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.1 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';
@@ -937,12 +1277,16 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   // Capture the invite/recovery type before Supabase consumes the URL fragment.
   const authHash=new URLSearchParams(window.location.hash.replace(/^#/,'')),authQuery=new URLSearchParams(window.location.search);
   const authLinkType=authHash.get('type')||authQuery.get('type');
-  let passwordSetupMode=['invite','recovery'].includes(authLinkType)?authLinkType:null;
+  const linkError=authHash.has('error')||authQuery.has('error')||authHash.has('error_code')||authQuery.has('error_code');
+  const brokenLink=linkError||(['invite','recovery'].includes(authLinkType)&&!authHash.has('access_token')&&!authQuery.has('code'));
+  const linkHelp='El enlace ya se usó, venció o está incompleto. Si ya te aprobaron, usa «¿Olvidaste tu contraseña?» para crear una nueva.';
+  if(brokenLink)history.replaceState(null,'',location.pathname);
+  let passwordSetupMode=!brokenLink&&['invite','recovery'].includes(authLinkType)?authLinkType:null;
   function showError(message){errorBox.textContent=message;errorBox.style.display='block';notice.style.display='none'}
   function showNotice(message){notice.textContent=message;notice.style.display='block';errorBox.style.display='none'}
   function clearMessages(){notice.style.display='none';errorBox.style.display='none'}
   function displayMode(mode){
-    form.hidden=mode!=='login';
+    $auth('retryPanel').hidden=mode!=='retry';form.hidden=mode!=='login';
     $auth('authLoginActions').hidden=mode!=='login';
     $auth('authRecoveryRequest').hidden=mode!=='request';
     $auth('accessRequestSection').hidden=mode!=='access';
@@ -951,9 +1295,16 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     form.style.display=mode==='login'?'':'none';
     clearMessages();
   }
+  let authenticating=false,signingOut=false;
+  function busyLogin(busy){
+    button.disabled=busy;button.textContent=busy?'Comprobando…':'Iniciar sesión';
+    $auth('forgotPassword').disabled=$auth('requestAccess').disabled=busy;
+  }
   function setSession(session){
     const generation=++authGeneration;
-    document.body.classList.toggle('auth-locked',!!passwordSetupMode||!session||!cloudReady||cloudUser?.id!==session?.user?.id);
+    if(!passwordSetupMode&&session&&cloudInitFor===session.user.id)return;
+    document.body.classList.add('auth-locked');
+    if(cloudUser&&cloudUser.id!==session?.user?.id)window.resetKitchenCloudSession();
     $auth('signedInEmail').textContent=session?.user?.email||'';
     if(passwordSetupMode){
       if(session){
@@ -963,17 +1314,20 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
         $auth('saveNewPasswordButton').textContent=passwordSetupMode==='invite'?'Crear contraseña':'Guardar contraseña nueva';
         displayMode('new-password');
       }else{
-        displayMode('pending');
-        showNotice('Verificando el enlace de '+(passwordSetupMode==='invite'?'invitación':'recuperación')+'…');
+        displayMode('pending');showNotice('Verificando el enlace…');
       }
       return;
     }
     if(!session){
-      $auth('loginPassword').value='';
-      window.resetKitchenCloudSession?.();
-    }else if(window.initializeKitchenCloud){
-      setTimeout(()=>{if(generation===authGeneration){if(cloudUser&&cloudUser.id!==session.user.id)window.resetKitchenCloudSession();window.initializeKitchenCloud(client,session.user)}},0);
+      busyLogin(false);$auth('loginPassword').value='';
+      if(form.hidden||signingOut)displayMode('login');
+      if(brokenLink)showError(linkHelp);
+      return;
     }
+    busyLogin(true);displayMode('pending');showNotice('Verificando el acceso y cargando el inventario…');
+    setTimeout(()=>{
+      if(generation===authGeneration&&!signingOut)window.initializeKitchenCloud(client,session.user);
+    },0);
   }
   if(!window.supabase?.createClient){
     showError('No se pudo cargar el servicio de acceso. Comprueba tu conexión e intenta recargar.');
@@ -983,20 +1337,50 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     displayMode('pending');
     showNotice('Verificando el enlace seguro…');
   }
-  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+    global:{fetch:(url,init={})=>{
+      if(!init.signal&&typeof AbortSignal.timeout==='function'&&String(url).includes('/auth/v1/'))
+        return fetch(url,{...init,signal:AbortSignal.timeout(20000)});
+      return fetch(url,init);
+    }}
+  });
   window.kitchenSupabase=client;
-  window.kitchenAuthMessage=message=>{document.body.classList.add('auth-locked');displayMode('login');showError(message)};
-  window.kitchenAccessDenied=async message=>{document.body.classList.add('auth-locked');window.resetKitchenCloudSession();try{await client.auth.signOut({scope:'local'})}catch{}displayMode('login');showError(message)};
+  window.kitchenLoaded=()=>{busyLogin(false);$auth('loginPassword').value='';displayMode('login')};
+  window.kitchenAuthMessage=message=>{
+    document.body.classList.add('auth-locked');busyLogin(false);displayMode('retry');showError(message);
+  };
+  window.kitchenAccessDenied=async message=>{
+    if(signingOut)return;
+    signingOut=true;++authGeneration;
+    window.resetKitchenCloudSession();displayMode('login');busyLogin(true);showError(message);
+    try{await client.auth.signOut({scope:'local'})}catch{}
+    finally{signingOut=false;busyLogin(false)}
+  };
+  $auth('retryLoad').onclick=async()=>{
+    displayMode('pending');showNotice('Verificando el acceso…');
+    try{
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      setSession(data.session);
+      if(!data.session)showError('La sesión venció. Inicia sesión nuevamente.');
+    }catch{window.kitchenAuthMessage('No se pudo verificar la sesión. Revisa tu conexión.')}
+  };
   $auth('requestAccess').onclick=()=>{$auth('accessEmail').value=$auth('loginEmail').value.trim();displayMode('access')};
   $auth('backFromAccess').onclick=()=>displayMode('login');
-  $auth('accessRequestForm').onsubmit=async event=>{event.preventDefault();clearMessages();const btn=$auth('sendAccessRequest');btn.disabled=true;btn.textContent='Enviando…';try{const res=await client.functions.invoke('kitchen-v09-access',{body:{action:'request',name:$auth('accessName').value.trim(),email:$auth('accessEmail').value.trim()}});if(res.error){let message='No se pudo enviar la solicitud. Inténtalo más tarde.';try{const body=await res.error.context?.json();message=body?.error||message}catch{}throw Error(message)}$auth('accessRequestForm').reset();displayMode('login');showNotice('Solicitud recibida. El administrador debe revisarla. Si la aprueba, recibirás una invitación por correo.');}catch(e){showError(e.message)}finally{btn.disabled=false;btn.textContent='Enviar solicitud'}};
+  $auth('accessRequestForm').onsubmit=async event=>{event.preventDefault();clearMessages();const btn=$auth('sendAccessRequest');btn.disabled=true;btn.textContent='Enviando…';try{const res=await client.functions.invoke('kitchen-v09-access',{body:{action:'request',name:$auth('accessName').value.trim(),email:$auth('accessEmail').value.trim()}});if(res.error){let message='No se pudo enviar la solicitud. Inténtalo más tarde.';try{const body=await res.error.context?.json();message=body?.error||message}catch{}throw Error(message)}$auth('accessRequestForm').reset();displayMode('login');showNotice('Si la solicitud es nueva, el administrador podrá revisarla. Si ya la enviaste, consulta su estado con el administrador.');}catch(e){showError(e.message)}finally{btn.disabled=false;btn.textContent='Enviar solicitud'}};
   form.addEventListener('submit',async event=>{
-    event.preventDefault();clearMessages();button.disabled=true;button.textContent='Comprobando…';
+    event.preventDefault();
+    if(button.disabled||authenticating||signingOut)return;
+    authenticating=true;busyLogin(true);clearMessages();
     const email=$auth('loginEmail').value.trim(),password=$auth('loginPassword').value;
-    const {data,error}=await client.auth.signInWithPassword({email,password});
-    button.disabled=false;button.textContent='Iniciar sesión';
-    if(error){showError(error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':error.message);return}
-    setSession(data.session);
+    try{
+      const {data,error}=await client.auth.signInWithPassword({email,password});
+      if(error||!data.session)throw error||Error();
+      setSession(data.session);
+    }catch(error){
+      busyLogin(false);
+      showError(error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':'No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.');
+    }finally{authenticating=false}
   });
   $auth('forgotPassword').addEventListener('click',()=>{
     $auth('recoveryEmail').value=$auth('loginEmail').value.trim();
@@ -1039,28 +1423,31 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     finally{save.disabled=false;save.textContent='Guardar contraseña nueva'}
   });
   $auth('logoutButton').addEventListener('click',async()=>{
-    if((hasDraft()||cloudPending)&&!confirm('Hay un conteo sin confirmar. ¿Cerrar sesión y descartar el borrador?'))return;
-    const {error}=await client.auth.signOut();
-    if(error)showError('No se pudo cerrar la sesión: '+error.message);
-    else {displayMode('login');setSession(null);}
+    if(signingOut||((hasDraft()||cloudPending)&&!confirm('Hay un conteo sin confirmar. ¿Cerrar sesión y descartar el borrador?')))return;
+    signingOut=true;++authGeneration;window.resetKitchenCloudSession();displayMode('login');busyLogin(true);
+    try{
+      const {error}=await client.auth.signOut({scope:'local'});
+      if(error)throw error;
+    }catch{showError('No se pudo confirmar el cierre de sesión. Reintenta con conexión antes de compartir el dispositivo.')}
+    finally{signingOut=false;busyLogin(false)}
   });
   client.auth.onAuthStateChange((event,session)=>{
+    if(signingOut||authenticating||event==='INITIAL_SESSION')return;
     if(event==='PASSWORD_RECOVERY')passwordSetupMode='recovery';
     setSession(session);
   });
+  const initialGeneration=authGeneration;
   client.auth.getSession().then(({data,error})=>{
-    if(error){showError('No se pudo comprobar la sesión: '+error.message);return}
+    if(initialGeneration!==authGeneration||authenticating||signingOut)return;
+    if(error){displayMode('login');passwordSetupMode=null;showError(authLinkType?linkHelp:'No se pudo comprobar la sesión. Inicia sesión de nuevo.');return}
     if(passwordSetupMode&&!data.session){
-      const wasInvite=passwordSetupMode==='invite';
       passwordSetupMode=null;
-      if(location.hash||location.search)history.replaceState(null,'',location.pathname);
-      displayMode('login');setSession(null);
-      showError(wasInvite?'La invitación no es válida o expiró. Solicita que te envíen una nueva.':
-        'El enlace de recuperación no es válido o expiró. Solicita uno nuevo.');
+      history.replaceState(null,'',location.pathname);
+      displayMode('login');setSession(null);showError(linkHelp);
       return;
     }
     setSession(data.session);
-  });
+  }).catch(()=>{if(initialGeneration===authGeneration)window.kitchenAuthMessage('No se pudo comprobar la sesión.')});
 
 })();
 </script>

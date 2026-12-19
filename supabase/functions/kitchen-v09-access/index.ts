@@ -33,10 +33,44 @@ async function notifyAdmin(id: string) {
           text: "Hay una solicitud de acceso pendiente. Entra en Kitchen Stock Control y abre Usuarios para revisarla. No se ha concedido acceso." }),
         signal: AbortSignal.timeout(10000),
       });
-      status = res.ok ? "sent" : "failed";
+      if (res.ok) {
+        const message = await res.json().catch(() => null);
+        if (typeof message?.id === "string" && uuid.test(message.id)) {
+          const saved = await admin.rpc("kitchen_v091_delivery", {
+            p_id: id, p_provider_id: message.id, p_event: "sent",
+          });
+          if (!saved.error) return;
+        }
+        // Preserve acceptance even if tracking metadata was unavailable.
+        status = "sent";
+      } else status = "failed";
     } catch { status = "failed"; }
   }
   await admin.rpc("kitchen_v09_email_status", { p_id: id, p_status: status });
+}
+// On-demand lookup. Only the provider ID previously stored by this server can be used.
+async function deliveryStatus(id: string, requests: { id: string; provider_id?: string }[]) {
+  const provider = requests.find((r) => r.id === id)?.provider_id;
+  if (!provider || !uuid.test(provider)) return reply({ error: "Este aviso no tiene identificador de seguimiento." }, 409);
+  const key = Deno.env.get("KITCHEN_NOTIFY_RESEND_KEY");
+  if (!key) return reply({ error: "Falta la configuración de correo." }, 503);
+  try {
+    const res = await fetch("https://api.resend.com/emails/" + provider, {
+      headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(7000),
+    });
+    if (res.status === 401 || res.status === 403)
+      return reply({ error: "La clave de Resend no permite consultar entregas. Se conserva el último estado." }, 502);
+    if (!res.ok) return reply({ error: "Resend no pudo confirmar el estado. Inténtalo más tarde." }, 502);
+    const event = await res.json();
+    if (event.id !== provider || typeof event.last_event !== "string") throw Error();
+    const result = await admin.rpc("kitchen_v091_delivery", {
+      p_id: id, p_provider_id: provider, p_event: event.last_event,
+    });
+    if (result.error) throw Error();
+    return reply({ ok: true });
+  } catch {
+    return reply({ error: "No se pudo comprobar la entrega. Se conserva el último estado." }, 502);
+  }
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
@@ -58,7 +92,7 @@ Deno.serve(async (req) => {
       // Same response for duplicates; do not disclose accounts or request existence.
       return reply({ ok: true });
     }
-    if (input.action !== "invite" || typeof input.id !== "string" || !uuid.test(input.id)) return reply({ error: "Acción inválida" }, 400);
+    if (!["invite", "delivery"].includes(input.action) || typeof input.id !== "string" || !uuid.test(input.id)) return reply({ error: "Acción inválida" }, 400);
     const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
     if (!token || token.startsWith("sb_")) return reply({ error: "Inicia sesión como administrador" }, 401);
     const userClient = createClient(url, publishable, { ...options, global: { headers: { Authorization: "Bearer " + token } } });
@@ -67,6 +101,7 @@ Deno.serve(async (req) => {
     // Check role in the database before claiming a request or sending email.
     const check = await userClient.rpc("kitchen_v09_admin_list");
     if (check.error) return reply({ error: "Acceso exclusivo del administrador" }, 403);
+    if (input.action === "delivery") return await deliveryStatus(input.id, check.data.requests);
     // Never accept a browser-supplied redirect destination. Require the verified preview URL.
     if (!redirect || !redirect.startsWith("https://") || !redirect.endsWith("/inventory-v09.html"))
       return reply({ error: "Falta configurar la URL de invitaciones de la v0.9 en Supabase Test." }, 503);

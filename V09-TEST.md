@@ -1,9 +1,14 @@
-# Kitchen Stock Control — v0.9.4 Test
+# Kitchen Stock Control — v0.9.5 Test
 
 Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=094
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=095
+
+## Changes in 0.9.5
+
+- Display recipe ingredient totals from 1000 g or ml in kg or L. Use the same formatting for comparable stock, shortages, recipe cards, PDF and WhatsApp text. The editable yield field retains its labeled unit. Saved quantities and inventory remain unchanged.
+- Try 800 g and 800 ml per batch. Switch from one batch to two and back. Expect 1.6 kg and 1.6 L for two batches.
 
 ## Changes in 0.9.4
 

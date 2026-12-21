@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.4</title>
+<title>Kitchen Stock Control — TEST v0.9.5</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -136,7 +136,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .rcScale #rcN{border:2px solid var(--green)}
 .rcScale input:focus{outline:3px solid #236b4b33;outline-offset:1px}
 .rcScale input[aria-invalid=true]{border-color:var(--red)}
-#rcRows b{font-variant-numeric:tabular-nums}
+#rcRows b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:580px){
  #productList .prow{grid-template-columns:auto minmax(0,1fr);row-gap:6px}
  #productList .prow>.actions{grid-column:2}
@@ -156,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.4 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.5 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -265,7 +265,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.4 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.5 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -908,25 +908,33 @@ $('rcList').innerHTML=l.length?l.map(r=>{
   const o=r.out&&prod(r.out),photo=photoFor('recipe',r.id);
   return `<button type="button" class="rcard" data-rc="${esc(r.id)}">
     ${photo?`<img src="${jpegURL(photo.thumb)}" alt="" loading="lazy">`:'<span class="noPhoto" aria-hidden="true">📖</span>'}
-    <span><b>${esc(r.name)}</b><span class="note">${r.yq?`Rinde ${esc(r.yq)} ${esc(r.yu)} · `:''}${r.items.length} ingrediente${r.items.length!==1?'s':''}${o?` · Producto: ${esc(o.name)}`:''}</span></span>
+    <span><b>${esc(r.name)}</b><span class="note">${r.yq?`Rinde ${esc(rcAmount(r.yq,r.yu))} · `:''}${r.items.length} ingrediente${r.items.length!==1?'s':''}${o?` · Producto: ${esc(o.name)}`:''}</span></span>
     <span aria-hidden="true">›</span></button>`;
 }).join(''):`<div class="empty">${data.recipes.length?'Sin resultados.':'Guardá tu primera receta y después agregale una foto.'}</div>`}
-function rcMissing(r,n){return r.items.map(i=>{const p=i.pid&&prod(i.pid);if(!p)return null;const av=availIn(p,i.u),need=i.q*n;return av!==null&&av<need?`${p.name}: ${rnd(need-av)} ${i.u}`:null}).filter(Boolean)}
+// Scale before formatting. Keep two decimal places of precision in the original unit.
+function rcAmount(value,unit){
+  const qty=rnd(value);
+  if(qty>=1000&&(unit==='g'||unit==='ml')){
+    return Number((qty/1000).toFixed(5))+' '+(unit==='g'?'kg':'L');
+  }
+  return qty+' '+unit;
+}
+function rcMissing(r,n){return r.items.map(i=>{const p=i.pid&&prod(i.pid);if(!p)return null;const av=availIn(p,i.u),need=i.q*n;return av!==null&&av<need?`${p.name}: ${rcAmount(need-av,i.u)}`:null}).filter(Boolean)}
 const rcName=i=>{const p=i.pid&&prod(i.pid);return p?p.name:i.n};
-const rcText=(r,n)=>{const ms=rcMissing(r,n);return `*${r.name}*${r.yq?` — ${rnd(r.yq*n)} ${r.yu}`:''} (${rnd(n)} tanda${n!==1?'s':''})\n\n`+r.items.map(i=>`- ${rcName(i)}: ${rnd(i.q*n)} ${i.u}${i.note?' ('+i.note+')':''}`).join('\n')+(ms.length?`\n\n⚠️ *Faltan*\n- ${ms.join('\n- ')}`:'')+(r.steps?`\n\n${r.steps}`:'')};
+const rcText=(r,n)=>{const ms=rcMissing(r,n);return `*${r.name}*${r.yq?` — ${rcAmount(r.yq*n,r.yu)}`:''} (${rnd(n)} tanda${n!==1?'s':''})\n\n`+r.items.map(i=>`- ${rcName(i)}: ${rcAmount(i.q*n,i.u)}${i.note?' ('+i.note+')':''}`).join('\n')+(ms.length?`\n\n⚠️ *Faltan*\n- ${ms.join('\n- ')}`:'')+(r.steps?`\n\n${r.steps}`:'')};
 const wrapTxt=(s,n=95)=>s.split('\n').flatMap(l=>{const o=[];while(l.length>n){let k=l.lastIndexOf(' ',n);if(k<20)k=n;o.push(l.slice(0,k));l=l.slice(k).trim()}o.push(l);return o});
-function rcPDF(r,n){const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='-',c;if(p){const av=availIn(p,i.u);if(av!==null){s=av>=need?'hay '+rnd(av):'falta '+rnd(need-av);c=av>=need?COL.OK:COL.Agotado}}return[rcName(i)+(i.note?' ('+i.note+')':''),rnd(need)+' '+i.u,{t:s,c,b:1}]});
+function rcPDF(r,n){const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='-',c;if(p){const av=availIn(p,i.u);if(av!==null){s=av>=need?'hay '+rcAmount(av,i.u):'falta '+rcAmount(need-av,i.u);c=av>=need?COL.OK:COL.Agotado}}return[rcName(i)+(i.note?' ('+i.note+')':''),rcAmount(need,i.u),{t:s,c,b:1}]});
 const blocks=[{h:'Ingredientes',cols:[{t:'Ingrediente',w:270},{t:'Cantidad',w:110},{t:'Stock',w:140}],rows}];
 if(r.steps)blocks.push({text:['Preparacion:',...wrapTxt(r.steps)]});if(r.notes)blocks.push({text:wrapTxt(r.notes)});
-saveBlob(makePDF(r.name,'Receta prep · '+rnd(n)+' tanda'+(n!==1?'s':'')+(r.yq?' · '+rnd(r.yq*n)+' '+r.yu:''),blocks,'Kitchen Stock Control'),'receta-'+norm(r.name).replace(/[^a-z0-9]+/g,'-')+'.pdf')}
+saveBlob(makePDF(r.name,'Receta prep · '+rnd(n)+' tanda'+(n!==1?'s':'')+(r.yq?' · '+rcAmount(r.yq*n,r.yu):''),blocks,'Kitchen Stock Control'),'receta-'+norm(r.name).replace(/[^a-z0-9]+/g,'-')+'.pdf')}
 function rcOpen(id,tn){
 const r=data.recipes.find(x=>x.id===id);if(!r)return;const m=$('modal'),o=r.out&&prod(r.out);
 let n=tn||1;
 function ingredientRows(){
 const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='';
-if(p){const av=availIn(p,i.u);if(av!==null)s=av>=need?`<span class="pos">✅ hay ${rnd(av)} ${esc(i.u)}</span>`:`<span class="neg">⚠️ falta ${rnd(need-av)} ${esc(i.u)} (hay ${rnd(av)})</span>`;
+if(p){const av=availIn(p,i.u);if(av!==null)s=av>=need?`<span class="pos">✅ hay ${esc(rcAmount(av,i.u))}</span>`:`<span class="neg">⚠️ falta ${esc(rcAmount(need-av,i.u))} (hay ${esc(rcAmount(av,i.u))})</span>`;
 else{const lv=lastVal(p.id);s=lv?`<span class="note">Stock: ${lv.v} ${esc(uOf(p))} · ${status(p,lv.v)}</span>`:'<span class="note">Sin stock registrado</span>'}}
-return `<tr><td>${p?'🔗 ':''}${esc(rcName(i))}${i.note?` <small class="note">(${esc(i.note)})</small>`:''}</td><td><b>${rnd(need)} ${esc(i.u)}</b></td><td>${s}</td></tr>`}).join('');
+return `<tr><td>${p?'🔗 ':''}${esc(rcName(i))}${i.note?` <small class="note">(${esc(i.note)})</small>`:''}</td><td><b>${esc(rcAmount(need,i.u))}</b></td><td>${s}</td></tr>`}).join('');
 return rows||'<tr><td colspan="3" class="empty">Sin ingredientes.</td></tr>';
 }
 m.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true"><h3>${esc(r.name)}</h3>${photoButton('recipe',r)}${o?`<p class="note">Produce: <b>${esc(o.name)}</b></p>`:''}
@@ -1014,7 +1022,7 @@ $('rcList').onclick=e=>{const c=e.target.closest('[data-rc]');if(c)rcOpen(c.data
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.4 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.5 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1634,7 +1642,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.4 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.5 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

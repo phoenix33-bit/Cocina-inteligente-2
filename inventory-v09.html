@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.2</title>
+<title>Kitchen Stock Control — TEST v0.9.3</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -102,6 +102,37 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .header-user small{color:#e8e4d5;font-size:11px}
 .header-user button{border:1px solid #65766b;background:transparent;color:white;border-radius:9px;padding:6px 9px;font-size:11px;cursor:pointer}
 @media(max-width:520px){.auth-card{padding:24px 20px}.header-user{gap:6px}.header-user small{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
+
+.toasts{z-index:120;pointer-events:none}
+.photoBtn,.rcard .noPhoto,.rcard img{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;background:var(--green2);color:var(--green);border:0;padding:0;font-size:13px;font-weight:700;overflow:hidden}
+.photoBtn{cursor:pointer;border:1px dashed #8eb69f}
+.photoBtn.hasPhoto{border:0}
+.photoBtn img,.rcard img{object-fit:cover;width:64px;height:64px}
+.photoBtn:focus-visible,.rcard:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+#productList .prow,.rcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;overflow-wrap:anywhere}
+.rcard{text-align:left;width:100%;color:var(--ink)}
+.rcard .note{display:block;margin-top:5px}
+.rcard>span:last-child{font-size:26px;color:var(--green)}
+#stockItems strong{overflow-wrap:anywhere}
+#stockItems .photoBtn{float:left;margin-right:9px;margin-bottom:4px}
+#stockItems .photoBtn,#stockItems .photoBtn img{width:46px;height:46px}
+.rcbox,.photoBox{overflow-wrap:anywhere}
+.rcbox .photoBtn{margin:8px 0 16px;width:104px;height:48px}
+.rcbox .photoBtn.hasPhoto,.rcbox .photoBtn img{width:112px;height:112px}
+.photoBox{max-width:720px;max-height:92vh;overflow:auto}
+.photoHeader{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+.photoStage{display:grid;place-items:center;min-height:130px;margin-top:8px;background:var(--bg);color:#556059;border-radius:12px;overflow:hidden}
+.photoStage img{max-width:100%;max-height:50vh;object-fit:contain}
+.photoBox [hidden]{display:none}
+.irow>*{min-width:0}
+@media(max-width:580px){
+ #productList .prow{grid-template-columns:auto minmax(0,1fr);row-gap:6px}
+ #productList .prow>.actions{grid-column:2}
+ .irow{grid-template-columns:minmax(0,1fr) 84px 32px}
+ .irow .in{grid-column:1/3;grid-row:1}.irow button{grid-column:3;grid-row:1}
+ .irow .inote{grid-column:1/3}
+ .rcbox,.photoBox{padding:14px}.rcbox .formgrid{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body class="auth-locked">
@@ -113,7 +144,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.2 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.3 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -217,12 +248,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 <section class="page" id="backup">
 <h2>Datos y copias de seguridad</h2><p class="sub">Entorno de pruebas: los productos y conteos se leen de Supabase Test. Exportación disponible; importación y restablecimiento bloqueados.</p>
-<div class="panel"><h3>Exportar / importar</h3><p class="note">Descarga un JSON de los productos y conteos de prueba. No importes el archivo de producción.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
+<div class="panel"><h3>Copia de seguridad</h3><p class="note">Incluye productos, conteos, recetas y fotos de prueba, también los archivados. Guardá el archivo en un lugar privado.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
 <div class="panel" style="margin-top:14px"><h3>Atajos de voz aprendidos</h3><p class="note">Cuando una palabra puede ser varios productos (ej. «cesar») la app te pregunta cuál y lo recuerda. También puedes añadir alias de voz a cada producto al editarlo.</p><label class="note"><input type="checkbox" id="vLearn"> Recordar mis elecciones</label><div id="vmapList"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. Recetas, verificación manual, avisos compartidos y envío de informes quedan pendientes de integración y prueba.</p></div>
+<div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.2 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.3 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -250,7 +281,7 @@ const starters=[
 ...EXTRA
 ];
 let data;
-function fresh(){return {v:3,products:starters.map((p,i)=>({id:'p'+i,...p})),snapshots:[],settings:{},cats:[...DEFCATS],inbox:[],recipes:[],checks:{}}}
+function fresh(){return {v:3,products:starters.map((p,i)=>({id:'p'+i,...p})),snapshots:[],settings:{},cats:[...DEFCATS],inbox:[],recipes:[],photos:[],checks:{}}}
 function migrate(d){
 d.settings=d.settings||{};d.inbox=d.inbox||[];d.recipes=d.recipes||[];d.checks=d.checks||{};d.cats=Array.isArray(d.cats)&&d.cats.length?d.cats:[...DEFCATS];
 if(!d.v||d.v<3){
@@ -260,7 +291,7 @@ EXTRA.forEach((x,i)=>{if(!d.products.some(p=>String(p.name).toLowerCase()===x.na
 d.v=3}
 d.products.forEach(p=>{if(!d.cats.includes(p.cat))d.cats.push(p.cat);if(!p.controlEvery)p.controlEvery=7});
 return d}
-function load(){return {v:3,products:[],snapshots:[],settings:{},cats:[],inbox:[],recipes:[],checks:{}}}
+function load(){return {v:3,products:[],snapshots:[],settings:{},cats:[],inbox:[],recipes:[],photos:[],checks:{}}}
 data=load();cats.splice(0,cats.length,...data.cats);
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -315,7 +346,7 @@ curDate=date;syncClr();
 const ck=data.checks[date]||{},cf=$('checkFilter').value;
 const products=data.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||norm(p.name).includes(q))&&(cf==='all'||(cf==='pending'?!ck[p.id]:!!ck[p.id])));
 const groups=cats.map(c=>({c,items:products.filter(p=>p.cat===c)})).filter(g=>g.items.length);
-$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=draftConflict(date,p.id)?'':(vals[p.id]??''),lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div><strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} · ${esc(countLabel(last.source))}</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
+$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=draftConflict(date,p.id)?'':(vals[p.id]??''),lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div>${photoButton('product',p,true)}<strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} · ${esc(countLabel(last.source))}</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
 updProg();updateDraftStatus();
 }
 let pend=[];
@@ -356,7 +387,7 @@ $('acBox').addEventListener('touchmove',()=>{if(document.activeElement===$('stoc
 document.addEventListener('click',e=>{if(!e.target.closest('.acwrap'))$('acBox').classList.remove('on')});
 
 function syncType(){const pc=$('pType').value==='percent';$('pUnit').disabled=pc;$('pPack').disabled=pc;$('pPackUnit').disabled=pc}
-function renderProducts(){setupSelects();syncType();renderCats();$('productList').innerHTML=data.products.map(p=>{const lc=lastCtl(p.id),d=lc?daysSince(lc):null;return `<div class="prow" id="pr-${esc(p.id)}"><div><b>${esc(p.name)}</b><div class="note">${esc(p.cat)} · ${esc(uOf(p))} · mínimo ${p.min} · control cada ${dueDays(p)} días${packTxt(p)}${p.note?' · '+esc(p.note):''}${rcTag(p.id)}</div><div class="note ${d===null||d>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</div></div><div class="actions" style="margin:0"><button class="btn secondary small" data-edit-product="${esc(p.id)}">Editar</button>${window.kitchenUserRole==='admin'?`<button class="btn danger small" data-archive-product="${esc(p.id)}">Archivar</button>`:''}</div></div>`}).join('')||'<div class="empty">Sin productos.</div>'}
+function renderProducts(){setupSelects();syncType();renderCats();$('productList').innerHTML=data.products.map(p=>{const lc=lastCtl(p.id),d=lc?daysSince(lc):null;return `<div class="prow" id="pr-${esc(p.id)}">${photoButton('product',p)}<div><b>${esc(p.name)}</b><div class="note">${esc(p.cat)} · ${esc(uOf(p))} · mínimo ${p.min} · control cada ${dueDays(p)} días${packTxt(p)}${p.note?' · '+esc(p.note):''}${rcTag(p.id)}</div><div class="note ${d===null||d>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</div></div><div class="actions" style="margin:0"><button class="btn secondary small" data-edit-product="${esc(p.id)}">Editar</button>${window.kitchenUserRole==='admin'?`<button class="btn danger small" data-archive-product="${esc(p.id)}">Archivar</button>`:''}</div></div>`}).join('')||'<div class="empty">Sin productos.</div>'}
 async function removeProduct(id){const p=prod(id);if(!p||window.kitchenUserRole!=='admin')return toast('Solo el administrador puede archivar productos');if(!await ask('¿Archivar este producto? Se conservarán todos sus conteos.','Archivar'))return;await writeProductPatch(p,{is_active:false},'Producto archivado');}
 function editProduct(id){const p=prod(id),m=$('modal');
 m.innerHTML=`<div class="mbox" style="max-height:90vh;overflow:auto"><h3>Editar producto</h3><div class="formgrid">
@@ -707,6 +738,148 @@ const toggleCheck=id=>{const p=prod(id);if(p)markChecked(p,!((data.checks[$('sto
 $('checkFilter').onchange=renderStock;
 $('searchClr').onclick=()=>{$('stockSearch').value='';acI=-1;$('acBox').classList.remove('on');renderStock();$('stockSearch').focus()};
 
+/* TEST 0.9.3. Only thumbnails travel on refresh. No public object URLs. */
+function photoFor(kind,id){return data.photos?.find(f=>f.kind===kind&&f.id===id)}
+function jpegURL(value){
+  if(typeof value!=='string'||!value.startsWith('/9j/')||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('JPEG inválido');
+  return 'data:image/jpeg;base64,'+value;
+}
+function photoButton(kind,record,compact=false){
+  const photo=photoFor(kind,record.id);
+  if(!photo&&compact)return '';
+  const label=photo?'Ver foto':'Agregar foto';
+  return `<button type="button" class="photoBtn${photo?' hasPhoto':''}" data-photo="${kind}" data-owner="${esc(record.id)}" aria-label="${label} de ${esc(record.name)}">${photo?`<img src="${jpegURL(photo.thumb)}" loading="lazy" alt="">`:'＋ Foto'}</button>`;
+}
+async function loadJPEG(version){
+  const result=await timedRequest(cloudClient.rpc('kitchen_v093_photo',{p_version:version}));
+  if(result.status!==401&&!result.error&&result.data==null)throw {code:'KC093'};
+  const image=requireAccess(result);
+  jpegURL(image);
+  return image;
+}
+async function backupPhotos(payload,epoch){
+  for(let i=0;i<payload.photos.length;i+=3){
+    if(epoch!==cloudEpoch||document.hidden||window.kitchenUserRole!=='admin')throw Error('Sesión cambiada');
+    await Promise.all(payload.photos.slice(i,i+3).map(async f=>{f.image=await loadJPEG(f.version)}));
+  }
+}
+async function preparePhoto(file){
+  if(!file||!['image/jpeg','image/webp','image/png'].includes(file.type)||!file.size||file.size>16*1024*1024)
+    throw Error('Elegí un JPG, PNG o WebP de hasta 16 MB.');
+  let source;
+  try{source=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch{throw Error('No se pudo abrir la foto. Probá con un JPG.')}
+  function encode(edge,maxBytes,quality){
+    const canvas=document.createElement('canvas');
+    for(let pass=0;pass<6;pass++){
+      const scale=Math.min(1,edge/Math.max(source.width,source.height));
+      canvas.width=Math.max(1,Math.round(source.width*scale));
+      canvas.height=Math.max(1,Math.round(source.height*scale));
+      const ctx=canvas.getContext('2d',{alpha:false});
+      ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(source,0,0,canvas.width,canvas.height);
+      const url=canvas.toDataURL('image/jpeg',quality);
+      if(url.startsWith('data:image/jpeg;base64,')&&url.length-23<=4*Math.floor(maxBytes/3))return url.slice(23);
+      edge=Math.floor(edge*.8);quality=Math.max(.6,quality-.06);
+    }
+    throw Error('La foto es demasiado grande. Probá con otra.');
+  }
+  try{
+    if(!source.width||!source.height||source.width*source.height>54000000)throw Error('Usá una foto de hasta 54 megapíxeles.');
+    return {image:encode(1440,245760,.85),thumb:encode(112,8192,.72)};
+  }finally{source.close()}
+}
+async function saveShared(method,args,success){
+  if(!cloudReady||cloudBusy||cloudLoading||cloudPending){
+    toast('Esperá la sincronización y confirmá los conteos pendientes.');return false;
+  }
+  const epoch=cloudEpoch,m=$('modal');
+  cloudBusy=true;setBusyUI();m.inert=true;
+  try{
+    const result=await timedRequest(cloudClient.rpc(method,args));
+    if(epoch!==cloudEpoch)return false;
+    requireAccess(result);
+    const fresh=await refreshCloud();
+    if(epoch!==cloudEpoch)return false;
+    m.classList.remove('on');m.replaceChildren();m.onclick=null;
+    if(!fresh)remoteRefreshNeeded=true;
+    toast(fresh?success:'Guardado. Actualizá la vista cuando vuelva la conexión.');
+    return fresh;
+  }catch(e){
+    if(epoch!==cloudEpoch)return false;
+    if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
+    else if(e.code==='KC093'){
+      remoteRefreshNeeded=true;showRemoteBanner('Hubo cambios. Cerrá la edición y actualizá la vista.');
+      toast('Otra persona modificó este registro. Revisá la última versión antes de volver a editar.',8000);
+    }else if(['22023','23514','23503','22P02'].includes(e.code))toast('No se guardó. Revisá el archivo, los productos y las cantidades.',6000);
+    else toast('Sin confirmación del servidor. Revisá la conexión y actualizá antes de repetir.',7000);
+    return false;
+  }finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI();m.inert=false}}
+}
+function openPhoto(kind,id,back){
+  const record=kind==='recipe'?data.recipes.find(r=>r.id===id):prod(id);
+  if(!record||!cloudReady||cloudBusy||cloudLoading)return;
+  const f=photoFor(kind,id),m=$('modal'),epoch=cloudEpoch;
+  m.innerHTML=`<div class="mbox photoBox" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+    <div class="photoHeader"><h3 id="photoTitle">${esc(record.name)}</h3><button id="photoClose" class="btn secondary small">Cerrar</button></div>
+    <div class="photoStage"><img alt="${esc(record.name)}" id="photoPreview" hidden><span id="photoEmpty">Sin foto</span></div>
+    <p class="note" id="photoStatus" role="status"></p>
+    <div class="actions"><button class="btn secondary" id="photoPick">${f?'Cambiar foto':'Elegir foto'}</button>
+    <button class="btn secondary" id="photoSnap">Usar cámara</button>
+    <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="file" id="photoCamera" capture="environment" accept="image/*" hidden>
+    <button class="btn" id="photoSave" disabled>Guardar foto</button>
+    ${f&&window.kitchenUserRole==='admin'?'<button class="btn danger small" id="photoRemove">Quitar foto</button>':''}</div>
+    <p class="note">JPG, PNG o WebP · hasta 16 MB. La foto se comprime y se comparte con el equipo aprobado.</p></div>`;
+  m.classList.add('on');m.onclick=null;
+  const preview=$('photoPreview'),msg=$('photoStatus'),save=$('photoSave');
+  let picked=null,serial=0;
+  const live=t=>epoch===cloudEpoch&&serial===t&&$('photoPreview')===preview&&m.classList.contains('on');
+  function show(v){preview.src=jpegURL(v);preview.hidden=false;$('photoEmpty').hidden=true}
+  $('photoClose').onclick=()=>{
+    if(cloudBusy)return;
+    ++serial;m.replaceChildren();m.classList.remove('on');back?.();
+  };
+  if(f){
+    show(f.thumb);msg.textContent='Cargando foto…';
+    loadJPEG(f.version).then(v=>{if(live(0)){show(v);msg.textContent=''}}).catch(e=>{
+      if(!live(0))return;
+      if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
+      else msg.textContent='Solo se ve la miniatura. Cerrá y actualizá la vista.';
+    });
+  }
+  async function select(file){
+    if(!file)return;
+    if(cloudPending)return toast('Confirmá el conteo pendiente antes de cambiar la foto.');
+    const t=++serial;save.disabled=true;picked=null;
+    if(f)show(f.thumb);else{preview.hidden=true;$('photoEmpty').hidden=false}
+    msg.textContent='Preparando foto…';
+    try{
+      const result=await preparePhoto(file);if(!live(t))return;
+      picked=result;show(result.image);save.disabled=false;
+      msg.textContent='Vista previa · '+Math.ceil(result.image.length*3/4096)+' KB · sin guardar';
+    }catch(e){if(live(t))msg.textContent=e.message}
+  }
+  for(const [btn,input] of [['photoPick','photoFile'],['photoSnap','photoCamera']]){
+    const el=$(input);$(btn).onclick=()=>el.click();
+    el.onchange=()=>{const file=el.files?.[0];el.value='';return select(file)};
+  }
+  async function commit(value){
+    const ok=await saveShared('kitchen_v093_set_photo',{p_kind:kind,p_id:id,p_expected:f?.version??null,
+      p_image:value?.image??null,p_thumb:value?.thumb??null},value?'Foto guardada':'Foto quitada');
+    if(ok)back?.();
+  }
+  save.onclick=()=>picked&&commit(picked);
+  if(f&&window.kitchenUserRole==='admin')$('photoRemove').onclick=()=>{
+    if(confirm('¿Quitar la foto de '+record.name+' para todo el equipo?'))return commit(null);
+  };
+}
+for(const area of ['stockItems','productList']){
+  $(area).addEventListener('click',event=>{
+    const btn=event.target.closest('[data-photo]');if(btn)openPhoto('product',btn.dataset.owner);
+  });
+}
+
 /* ===== Recetas prep ===== */
 const RU=['g','kg','ml','L','unid.'],DIM={g:['m',1],kg:['m',1000],ml:['v',1],L:['v',1000],'unid.':['c',1]};
 const conv=(q,a,b)=>{const x=DIM[a],y=DIM[b];return x&&y&&x[0]===y[0]?q*x[1]/y[1]:null};
@@ -714,12 +887,18 @@ function lastVal(id){let b=null;data.snapshots.forEach(s=>{if(s.values[id]!=null
 function availIn(p,u){const lv=lastVal(p.id);if(!lv||p.type!=='quantity')return null;let a,bu;
 if(['kg','L','unid.'].includes(p.unit)){a=lv.v;bu=p.unit}else if(p.packQty){a=lv.v*p.packQty;bu=p.packUnit}else return null;return conv(a,bu,u)}
 const rcTag=id=>{const o=data.recipes.find(r=>r.out===id),n=data.recipes.filter(r=>r.items.some(i=>i.pid===id)).length;return(o?' · Receta: '+esc(o.name):'')+(n?` · Usado en ${n} receta${n>1?'s':''}`:'')};
-const rcBtn=id=>{const r=data.recipes.find(x=>x.out===id);return r?`<button class="ico" data-rc="${r.id}" aria-label="Ver receta">📖</button>`:''};
+const rcBtn=id=>{const r=data.recipes.find(x=>x.out===id);return r?`<button class="ico" data-rc="${esc(r.id)}" aria-label="Ver receta">📖</button>`:''};
 function findRecipe(words){const q=words.filter(w=>!V.stop.has(w)).map(stem);if(!q.length)return null;
 const l=data.recipes.map(r=>{const n=norm(r.name).split(/[^a-z0-9]+/).map(stem);return{r,s:q.filter(w=>n.some(x=>x===w||(w.length>=4&&x.startsWith(w)))).length/q.length}}).filter(x=>x.s>=.6).sort((a,b)=>b.s-a.s);return l[0]?l[0].r:null}
 function renderRecipes(){const raw=$('rcSearch').value,q=norm(raw.trim());$('rcClr').style.display=raw?'block':'none';
-const l=data.recipes.filter(r=>!q||norm(r.name).includes(q)||r.items.some(i=>norm(i.n||'').includes(q))).sort((a,b)=>a.name.localeCompare(b.name));
-$('rcList').innerHTML=l.length?l.map(r=>{const o=r.out&&prod(r.out);return `<div class="rcard" data-rc="${r.id}"><b>${esc(r.name)}</b><div class="note">${r.yq?`Rinde ${r.yq} ${esc(r.yu)} · `:''}${r.items.length} ingrediente${r.items.length!==1?'s':''}${o?` · Producto: ${esc(o.name)}`:''}</div></div>`}).join(''):`<div class="empty">${data.recipes.length?'Sin resultados.':'Aún no hay recetas prep. Escribe la primera con «➕ Nueva receta». <button class="btn secondary small" id="rcDemo">Cargar receta de ejemplo</button>'}</div>`}
+const l=data.recipes.filter(r=>!q||norm(r.name).includes(q)||r.items.some(i=>norm(rcName(i)||'').includes(q))).sort((a,b)=>a.name.localeCompare(b.name));
+$('rcList').innerHTML=l.length?l.map(r=>{
+  const o=r.out&&prod(r.out),photo=photoFor('recipe',r.id);
+  return `<button type="button" class="rcard" data-rc="${esc(r.id)}">
+    ${photo?`<img src="${jpegURL(photo.thumb)}" alt="" loading="lazy">`:'<span class="noPhoto" aria-hidden="true">📖</span>'}
+    <span><b>${esc(r.name)}</b><span class="note">${r.yq?`Rinde ${esc(r.yq)} ${esc(r.yu)} · `:''}${r.items.length} ingrediente${r.items.length!==1?'s':''}${o?` · Producto: ${esc(o.name)}`:''}</span></span>
+    <span aria-hidden="true">›</span></button>`;
+}).join(''):`<div class="empty">${data.recipes.length?'Sin resultados.':'Guardá tu primera receta y después agregale una foto.'}</div>`}
 function rcMissing(r,n){return r.items.map(i=>{const p=i.pid&&prod(i.pid);if(!p)return null;const av=availIn(p,i.u),need=i.q*n;return av!==null&&av<need?`${p.name}: ${rnd(need-av)} ${i.u}`:null}).filter(Boolean)}
 const rcName=i=>{const p=i.pid&&prod(i.pid);return p?p.name:i.n};
 const rcText=(r,n)=>{const ms=rcMissing(r,n);return `*${r.name}*${r.yq?` — ${rnd(r.yq*n)} ${r.yu}`:''} (${rnd(n)} tanda${n!==1?'s':''})\n\n`+r.items.map(i=>`- ${rcName(i)}: ${rnd(i.q*n)} ${i.u}${i.note?' ('+i.note+')':''}`).join('\n')+(ms.length?`\n\n⚠️ *Faltan*\n- ${ms.join('\n- ')}`:'')+(r.steps?`\n\n${r.steps}`:'')};
@@ -734,48 +913,68 @@ const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='';
 if(p){const av=availIn(p,i.u);if(av!==null)s=av>=need?`<span class="pos">✅ hay ${rnd(av)} ${esc(i.u)}</span>`:`<span class="neg">⚠️ falta ${rnd(need-av)} ${esc(i.u)} (hay ${rnd(av)})</span>`;
 else{const lv=lastVal(p.id);s=lv?`<span class="note">Stock: ${lv.v} ${esc(uOf(p))} · ${status(p,lv.v)}</span>`:'<span class="note">Sin stock registrado</span>'}}
 return `<tr><td>${p?'🔗 ':''}${esc(rcName(i))}${i.note?` <small class="note">(${esc(i.note)})</small>`:''}</td><td><b>${rnd(need)} ${esc(i.u)}</b></td><td>${s}</td></tr>`}).join('');
-m.innerHTML=`<div class="mbox rcbox"><h3>${esc(r.name)}</h3>${o?`<p class="note">Produce: <b>${esc(o.name)}</b></p>`:''}
+m.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true"><h3>${esc(r.name)}</h3>${photoButton('recipe',r)}${o?`<p class="note">Produce: <b>${esc(o.name)}</b></p>`:''}
 <div class="toolbar"><label class="note">Tandas ×<input id="rcN" type="number" min="0.1" step="any" value="${rnd(n)}" style="width:90px"></label>${r.yq?`<label class="note">Producir (${esc(r.yu)})<input id="rcQ" type="number" min="0" step="any" value="${rnd(r.yq*n)}" style="width:100px"></label>`:''}</div>
 <div style="overflow:auto"><table><thead><tr><th>Ingrediente</th><th>Cantidad</th><th>Stock</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty">Sin ingredientes.</td></tr>'}</tbody></table></div>
 ${r.steps?`<h4>Preparación</h4><div class="steps">${esc(r.steps).replace(/\n/g,'<br>')}</div>`:''}${r.notes?`<p class="note">${esc(r.notes)}</p>`:''}
 <div class="actions"><button class="btn secondary small" id="rcEd">Editar</button><button class="btn small" id="rcWa">📲 WhatsApp</button><button class="btn secondary small" id="rcPdf">📄 PDF</button><button class="btn secondary small" id="rcCl">Cerrar</button></div></div>`;
-m.classList.add('on');m.onclick=e=>{if(e.target===m)m.classList.remove('on')};
+m.classList.add('on');m.onclick=e=>{
+  if(e.target.closest('[data-photo]'))openPhoto('recipe',id,()=>rcOpen(id,n));
+  else if(e.target===m)m.classList.remove('on')
+};
 $('rcN').onchange=()=>rcOpen(id,Math.max(.01,Number($('rcN').value)||1));
 if($('rcQ'))$('rcQ').onchange=()=>rcOpen(id,Math.max(.01,(Number($('rcQ').value)||r.yq)/r.yq));
 $('rcEd').onclick=()=>rcEdit(id);$('rcCl').onclick=()=>m.classList.remove('on');$('rcPdf').onclick=()=>rcPDF(r,n);
 $('rcWa').onclick=()=>window.open(`https://wa.me/${(data.settings.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(rcText(r,n))}`,'_blank')}
 function rcEdit(id){
+if(!cloudReady||cloudBusy||cloudLoading)return;
+if(cloudPending)return toast('Confirmá el conteo pendiente antes de editar una receta.');
+const key=id||crypto.randomUUID(),canArchive=id&&window.kitchenUserRole==='admin';
 const r=id?data.recipes.find(x=>x.id===id):{name:'',out:null,yq:null,yu:'L',items:[],steps:'',notes:''},m=$('modal');
-const irow=i=>{const p=i.pid&&prod(i.pid);return `<div class="irow"><input class="in" list="rcProds" value="${esc(p?p.name:i.n||'')}" placeholder="Ingrediente / producto"><input class="iq" type="number" min="0" step="any" inputmode="decimal" value="${i.q??''}" placeholder="Cant."><select class="iu">${RU.map(u=>`<option${u===(i.u||'g')?' selected':''}>${u}</option>`).join('')}</select><button class="ico" data-x="1" aria-label="Quitar">✕</button><input class="inote" value="${esc(i.note||'')}" placeholder="Nota (ej. picada)"></div>`};
-m.innerHTML=`<div class="mbox rcbox"><h3>${id?'Editar receta prep':'Nueva receta prep'}</h3><datalist id="rcProds">${data.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
-<div class="formgrid"><label class="wide">Nombre de la receta<input id="rName" value="${esc(r.name)}"></label>
+const irow=i=>{const p=i.pid&&prod(i.pid);return `<div class="irow"><input class="in" list="rcProds" value="${esc(p?p.name:i.n||'')}" placeholder="Ingrediente / producto"><input class="iq" type="number" min="0" step="any" inputmode="decimal" value="${esc(i.q)}" placeholder="Cant."><select class="iu">${RU.map(u=>`<option${u===(i.u||'g')?' selected':''}>${u}</option>`).join('')}</select><button class="ico" data-x="1" aria-label="Quitar">✕</button><input class="inote" value="${esc(i.note||'')}" placeholder="Nota (ej. picada)"></div>`};
+m.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true"><h3>${id?'Editar receta prep':'Nueva receta prep'}</h3><datalist id="rcProds">${data.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
+<div class="formgrid"><label class="wide">Nombre de la receta<input id="rName" maxlength="150" value="${esc(r.name)}"></label>
 <label>Producto que se obtiene (opcional)<select id="rOut"><option value="">— ninguno —</option>${data.products.map(p=>`<option value="${esc(p.id)}"${p.id===r.out?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
-<label>Rendimiento por tanda<input id="rYq" type="number" min="0" step="any" value="${r.yq??''}" placeholder="Ej. 5"></label>
+<label>Rendimiento por tanda<input id="rYq" type="number" min="0" step="any" value="${esc(r.yq)}" placeholder="Ej. 5"></label>
 <label>Unidad<select id="rYu">${RU.map(u=>`<option${u===(r.yu||'L')?' selected':''}>${u}</option>`).join('')}</select></label></div>
 <h4>Ingredientes (por 1 tanda)</h4><p class="note">Escribe el nombre de un producto del inventario para enlazarlo (🔗). Los demás quedan como texto libre.</p><div id="rItems">${r.items.map(irow).join('')}</div><button class="btn secondary small" id="rAdd">➕ Ingrediente</button>
 <label class="wide" style="margin-top:10px">Preparación<textarea id="rSteps" rows="6" style="width:100%">${esc(r.steps||'')}</textarea></label>
 <label class="wide">Notas<textarea id="rNotes" rows="2" style="width:100%">${esc(r.notes||'')}</textarea></label>
-<div class="actions">${id?'<button class="btn danger" id="rDel">Eliminar</button>':''}<button class="btn secondary" id="rCancel">Cancelar</button><button class="btn" id="rSave">Guardar receta</button></div></div>`;
-m.classList.add('on');m.onclick=e=>{if(e.target===m)m.classList.remove('on')};
+<div class="actions">${canArchive?'<button class="btn danger" id="rDel">Archivar</button>':''}<button class="btn secondary" id="rCancel">Cancelar</button><button class="btn" id="rSave">Guardar receta</button></div></div>`;
+m.classList.add('on');m.onclick=null;
+if(!id)$('rName').focus();
 if(!r.items.length)$('rItems').insertAdjacentHTML('beforeend',irow({}));
 $('rAdd').onclick=()=>$('rItems').insertAdjacentHTML('beforeend',irow({}));
 $('rItems').onclick=e=>{const x=e.target.closest('[data-x]');if(x)x.closest('.irow').remove()};
 $('rCancel').onclick=()=>id?rcOpen(id):m.classList.remove('on');
-if(id)$('rDel').onclick=async()=>{if(await ask('¿Eliminar la receta «'+r.name+'»?','Eliminar')){data.recipes=data.recipes.filter(x=>x.id!==id);persist();renderRecipes();renderProducts();renderStock();toast('Receta eliminada')}else rcEdit(id)};
-$('rSave').onclick=()=>{const name=$('rName').value.trim();if(!name)return toast('Escribe el nombre de la receta');
-const items=[...document.querySelectorAll('#rItems .irow')].map(row=>{const nm=row.querySelector('.in').value.trim(),q=row.querySelector('.iq').value,p=data.products.find(x=>pNames(x).some(a=>norm(a)===norm(nm)));
-return nm&&q!==''?{pid:p?p.id:null,n:p?p.name:nm,q:Number(q),u:row.querySelector('.iu').value,note:row.querySelector('.inote').value.trim()}:null}).filter(Boolean);
-const yq=$('rYq').value,rec={id:id||'r'+Date.now(),name,out:$('rOut').value||null,yq:yq!==''?Number(yq):null,yu:$('rYu').value,items,steps:$('rSteps').value.trim(),notes:$('rNotes').value.trim()};
-if(id)Object.assign(r,rec);else data.recipes.push(rec);persist();renderRecipes();renderProducts();renderStock();addMsg('edit','Receta prep: '+name,id?'Receta actualizada.':'Receta nueva.');rcOpen(rec.id);toast('✔ Receta guardada')}}
-function rcDemo(){const f=n=>{const p=data.products.find(x=>norm(x.name)===norm(n));return p?p.id:null};
-const it=(n,q,u,note)=>({pid:f(n),n,q,u,note:note||''});
-data.recipes.push({id:'r'+Date.now(),name:'Caesar dressing (ejemplo)',out:f('Caesar dressing'),yq:2,yu:'L',items:[it('Mayonesa base',1,'L'),it('Parmesan',0.15,'kg','rallado'),it('Lemons',0.2,'kg','jugo'),it('Ajo',30,'g','picado'),it('Agua',100,'ml')],steps:'1. Licuar el ajo con el jugo de limón.\n2. Agregar la mayonesa y el parmesano.\n3. Ajustar con agua hasta la textura deseada.\n4. Guardar en frío y rotular con fecha.',notes:'Receta de ejemplo: edítala o elimínala.'});
-persist();renderRecipes();renderProducts()}
-$('rcList').onclick=e=>{if(e.target.closest('#rcDemo')){rcDemo();return}const c=e.target.closest('[data-rc]');if(c)rcOpen(c.dataset.rc)};
+if(canArchive)$('rDel').onclick=async()=>{
+  if(confirm('¿Archivar la receta «'+r.name+'» para todo el equipo?'))
+    await saveShared('kitchen_v093_recipe',{p_record:{id},p_expected:r.version,p_archive:true},'Receta archivada');
+};
+$('rSave').onclick=async()=>{
+  const name=$('rName').value.trim(),yieldField=$('rYq'),items=[];
+  if(!name||name.length>150)return toast('Escribí un nombre de hasta 150 caracteres.');
+  const valid=v=>Number(v)>0&&Number(v)<=1000000;
+  if(yieldField.validity?.badInput||(yieldField.value!==''&&!valid(yieldField.value)))return toast('Revisá el rendimiento de la receta.');
+  for(const row of document.querySelectorAll('#rItems .irow')){
+    const nm=row.querySelector('.in').value.trim(),field=row.querySelector('.iq'),note=row.querySelector('.inote').value.trim();
+    if(!nm&&!field.value&&!note&&!field.validity.badInput)continue;
+    if(!nm||nm.length>200||!valid(field.value)||field.validity.badInput){
+      row.scrollIntoView({block:'center'});return toast('Cada ingrediente necesita un nombre y una cantidad positiva.');
+    }
+    const p=data.products.find(x=>x.name===nm)||data.products.find(x=>pNames(x).some(a=>norm(a)===norm(nm)));
+    items.push({pid:p?.id??null,n:p?.name??nm,q:Number(field.value),u:row.querySelector('.iu').value,note});
+  }
+  if(items.length>100)return toast('El máximo es de 100 ingredientes.');
+  const rec={id:key,name,out:$('rOut').value||null,yq:yieldField.value===''?null:Number(yieldField.value),
+    yu:$('rYu').value,items,steps:$('rSteps').value.trim(),notes:$('rNotes').value.trim()};
+  if(await saveShared('kitchen_v093_recipe',{p_record:rec,p_expected:id?r.version:null,p_archive:false},'Receta guardada'))rcOpen(key);
+}}
+$('rcList').onclick=e=>{const c=e.target.closest('[data-rc]');if(c)rcOpen(c.dataset.rc)};
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.2 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.3 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -951,7 +1150,7 @@ function requireAccess(res){
   if(res.error)throw res.error;
   return res.data;
 }
-async function getRevision(){return requireAccess(await timedRequest(cloudClient.rpc('kitchen_v09_revision')))}
+async function getRevision(){return requireAccess(await timedRequest(cloudClient.rpc('kitchen_v093_revision')))}
 function protectScreen(){
   if(!cloudReady)return;
   document.body.classList.add('checking-access');
@@ -1041,6 +1240,7 @@ function setBusyUI(){
   const affected=new Set(conflicts(date));
   $('saveStock').disabled=blocked||countLocked||(!cloudPending&&(
     !date||affected.size>0||!Object.values(stockDrafts[date]||{}).some(v=>v!=='')));
+  $('rcNew').disabled=blocked;
   $('newCount').disabled=blocked||!!cloudPending;
   $('stockDate').disabled=blocked||countLocked||!!cloudPending;
   $('addProduct').disabled=$('addCat').disabled=blocked;
@@ -1067,17 +1267,20 @@ function decodeInventory(raw,known){
   });
   const checks=Object.create(null);
   for(const row of raw.checks)(checks[row.date]??=Object.create(null))[row.id]=Date.parse(row.at);
-  return {products,snapshots,cats:raw.cats,checks};
+  if(!Array.isArray(raw.recipes)||!Array.isArray(raw.photos))throw Error('Faltan recetas o fotos');
+  return {products,snapshots,cats:raw.cats,checks,recipes:raw.recipes,photos:raw.photos};
 }
 async function readInventory(backup=false){
+  const epoch=cloudEpoch;
   const known=new Map(backup?[]:data.snapshots.map(s=>[s.id,s.values]));
-  const raw=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v092_read',{
+  const raw=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v093_read',{
     p_cached:[...known.keys()],p_export:backup
   })));
   const payload=decodeInventory(raw,known);
   if(!raw.revision||!Array.isArray(payload.cats))throw Error('Respuesta incompleta');
   if(backup&&payload.snapshots.reduce((n,s)=>n+Object.keys(s.values).length,0)!==raw.valueCount)
     throw Error('Faltan cantidades. Vuelve a generar la copia.');
+  if(backup)await backupPhotos(payload,epoch);
   return {payload,revision:raw.revision,asOf:raw.asOf};
 }
 async function refreshCloud(){
@@ -1265,7 +1468,7 @@ window.resetKitchenCloudSession=function(){
   cloudReady=cloudBusy=cloudLoading=countLocked=window.kitchenCloudReady=false;
   stockDrafts=Object.create(null);draftMeta=Object.create(null);
   cloudAllProducts=[];countIndex.clear();window.kitchenUserRole=null;
-  $('modal').classList.remove('on');$('modal').onclick=null;
+  $('modal').classList.remove('on');$('modal').onclick=null;$('modal').inert=false;$('rcSearch').value='';
   for(const id of ['modal','toasts','accessBadge','accessRequests','accessUsers','accessStatus','acBox','pHint',
       'draftReview','vAsk','vTxt','vOut','signedInEmail'])$(id).replaceChildren();
   for(const id of ['pName','newCat','stockSearch','waNum','pNote','pInit','pPack','pAlias','loginPassword',
@@ -1361,7 +1564,13 @@ $('exportData').onclick=async()=>{
   cloudBusy=true;setBusyUI();$('exportData').disabled=true;
   try{
     for(let attempt=0;attempt<2;attempt++){
-      const {payload,revision,asOf}=await readInventory(true);
+      let snapshot;
+      try{snapshot=await readInventory(true)}catch(e){
+        if(epoch!==cloudEpoch)return;
+        if(e.code==='KC093')continue;
+        throw e;
+      }
+      const {payload,revision,asOf}=snapshot;
       if(epoch!==cloudEpoch)return;
       const end=await getRevision();
       if(epoch!==cloudEpoch||window.kitchenUserRole!=='admin'||document.hidden)return;
@@ -1381,11 +1590,11 @@ $('importFile').disabled=true;document.querySelector('label[for="importFile"]').
 $('waNum').value=data.settings.wa||'';$('waNum').oninput=()=>{data.settings.wa=$('waNum').value;persist()};
 $('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
 $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDashboard();renderStock();renderProducts();renderHistory();renderAnalysis();micUI();staleCheck();renderInbox();renderDashboard();renderRecipes();syncClr();updProg();
-['recipes','inbox'].forEach(t=>{const el=document.querySelector('nav button[data-tab="'+t+'"]');el.disabled=true;el.title='Pendiente de integración'});$('micBtn').disabled=true;document.querySelectorAll('.fab').forEach(el=>el.style.display='none');$('checkFilter').disabled=true;$('anPdf').disabled=true;document.querySelector('main').inert=true;setBusyUI();
+['inbox'].forEach(t=>{const el=document.querySelector('nav button[data-tab="'+t+'"]');el.disabled=true;el.title='Pendiente de integración'});$('micBtn').disabled=true;document.querySelectorAll('.fab').forEach(el=>el.style.display='none');$('checkFilter').disabled=true;$('anPdf').disabled=true;document.querySelector('main').inert=true;setBusyUI();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.2 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.3 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

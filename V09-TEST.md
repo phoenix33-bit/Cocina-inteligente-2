@@ -1,9 +1,17 @@
-# Kitchen Stock Control — v0.9.2 Test
+# Kitchen Stock Control — v0.9.3 Test
 
-Updated 2026-12-19. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
+Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=092
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=093
+
+## Changes in 0.9.3
+
+- Apply `supabase/migrations/20261221063902_kitchen_v093_photos_recipes_test.sql` only to Kitchen Stock Control Test after 0.9.2. Refresh all test clients. The count write path stays on 0.9.2.
+- Products and recipes each have one optional shared photo. The client converts JPG, PNG or WebP (up to 16 MiB and 54 MP) to JPEG, with a 1440 px / 240 KiB maximum and a separate 112 px / 8 KiB thumbnail. The private table uses RLS. The server checks byte limits and JPEG markers, not full image decoding. No public image URLs. Lists get thumbnails and fetch the larger image when opened.
+- Approved editors and administrators can create or edit recipes and add or replace photos. Only administrators can remove photos or archive recipes. Recipe changes replace ingredient lines in the same transaction. A stale version fails with KC093. Refresh and review before editing again. Photo and recipe edits need connectivity and do not share the count draft recovery mechanism.
+- A recipe can reference an output product and optional ingredient products. Scaling batches compares ingredients against the latest recorded stock where units are compatible. Saving a recipe does not change inventory. PDF and WhatsApp use text. The admin JSON export includes archived recipes and full compressed photos, so file sizes and download time grow with the collection.
+- Run `node --test tests/v09*-*.mjs` and run `tests/v093-test.sql` only as a single rolled-back transaction on Test. On mobile, save a photo in Productos, reopen it in Stock diario and check another approved session after refresh. In Recetas prep create a recipe, add a photo after saving, change batches and check stock remains unchanged. Confirm that only the administrator can remove the photo.
 
 ## Changes in 0.9.2
 

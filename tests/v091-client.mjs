@@ -122,7 +122,7 @@ test('account change closes the product form and drops admin controls',async()=>
 });
 test('an outdated poll cannot raise a banner after a manual refresh',async()=>{
   const a=await boot();
-  a.run("setStock('p0',2);const original=cloudClient.rpc;cloudClient.rpc=(name,args)=>name==='kitchen_v09_revision'?new Promise(resolve=>window.finishPoll=resolve):original(name,args)");
+  a.run("setStock('p0',2);const original=cloudClient.rpc;cloudClient.rpc=(name,args)=>name==='kitchen_v093_revision'?new Promise(resolve=>window.finishPoll=resolve):original(name,args)");
   const old=a.run('checkRemote()');
   a.db.revision='C';await a.run('manualCloudRefresh()');
   a.run("finishPoll({data:'B'})");await old;

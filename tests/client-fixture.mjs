@@ -63,11 +63,11 @@ export async function boot({role='editor',session=true,hash='',storage=new Map()
         return {data:'count-id'};
       }
       if(db.offline)return {error:{code:'NETWORK'}};
-      if(name==='kitchen_v09_revision')return {data:db.status==='approved'?db.revision:null};
+      if(name==='kitchen_v093_revision')return {data:db.status==='approved'?db.revision:null};
       if(name==='kitchen_v09_admin_list')return {data:{requests:[],users:[]}};
-      if(name==='kitchen_v092_read'){
+      if(name==='kitchen_v093_read'){
         db.reads.push(args);
-        const data={authors:db.authors||{},products:structuredClone(db.products),cats:['Carnes'],checks:[],revision:db.revision,
+        const data={recipes:structuredClone(db.recipes||[]),photos:structuredClone(db.photos||[]),authors:db.authors||{},products:structuredClone(db.products),cats:['Carnes'],checks:[],revision:db.revision,
           asOf:new Date().toISOString(),snapshots:db.snapshots.map(s=>({...s,values:args.p_cached.includes(s.id)?null:s.values})),
           valueCount:db.snapshots.reduce((n,s)=>n+Object.keys(s.values).length,0)};
         if(args.p_export&&db.changesLeft>0){db.changesLeft--;db.revision+='B'}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.5</title>
+<title>Kitchen Stock Control — TEST v0.9.6</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -156,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.5 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.6 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -265,7 +265,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.5 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.6 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -659,12 +659,17 @@ head();
 b.rows.forEach((r,i)=>{if(y<M+26){np();head()}if(i%2)R(M,y-11,W-2*M,15,[.97,.98,.97]);let x=M+4;r.forEach((cell,j)=>{const o=typeof cell==='object'?cell:{t:cell};T(fit(o.t,b.cols[j].w-4,8.5),x,y-8,8.5,o.b,o.c);x+=b.cols[j].w});y-=15});
 y-=12});
 pages.forEach((o,i)=>{ops=o;T((foot||'')+'   Pag. '+(i+1)+'/'+pages.length,M,18,8,0,[.5,.55,.52])});
-const n=pages.length,objs=[];
+return pdfDocument(pages);
+}
+function pdfDocument(pages,image=null){
+const W=595,H=842,n=pages.length,objs=[];
+const photoId=5+2*n;
+if(image)objs[photoId]=`<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.length} >>\nstream\n${image.bytes}\nendstream`;
 objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
 objs[2]=`<< /Type /Pages /Kids [${pages.map((_,i)=>(6+2*i)+' 0 R').join(' ')}] /Count ${n} >>`;
 objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
 objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-pages.forEach((o,i)=>{const s=o.join('\n');objs[5+2*i]=`<< /Length ${s.length} >>\nstream\n${s}\nendstream`;objs[6+2*i]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${5+2*i} 0 R >>`});
+pages.forEach((o,i)=>{const s=o.join('\n');objs[5+2*i]=`<< /Length ${s.length} >>\nstream\n${s}\nendstream`;objs[6+2*i]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> ${image&&i===0?`/XObject << /RecipePhoto ${photoId} 0 R >>`:''} >> /Contents ${5+2*i} 0 R >>`});
 let out='%PDF-1.4\n';const off=[];
 for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
 const xr=out.length;out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
@@ -922,11 +927,164 @@ function rcAmount(value,unit){
 function rcMissing(r,n){return r.items.map(i=>{const p=i.pid&&prod(i.pid);if(!p)return null;const av=availIn(p,i.u),need=i.q*n;return av!==null&&av<need?`${p.name}: ${rcAmount(need-av,i.u)}`:null}).filter(Boolean)}
 const rcName=i=>{const p=i.pid&&prod(i.pid);return p?p.name:i.n};
 const rcText=(r,n)=>{const ms=rcMissing(r,n);return `*${r.name}*${r.yq?` — ${rcAmount(r.yq*n,r.yu)}`:''} (${rnd(n)} tanda${n!==1?'s':''})\n\n`+r.items.map(i=>`- ${rcName(i)}: ${rcAmount(i.q*n,i.u)}${i.note?' ('+i.note+')':''}`).join('\n')+(ms.length?`\n\n⚠️ *Faltan*\n- ${ms.join('\n- ')}`:'')+(r.steps?`\n\n${r.steps}`:'')};
-const wrapTxt=(s,n=95)=>s.split('\n').flatMap(l=>{const o=[];while(l.length>n){let k=l.lastIndexOf(' ',n);if(k<20)k=n;o.push(l.slice(0,k));l=l.slice(k).trim()}o.push(l);return o});
-function rcPDF(r,n){const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='-',c;if(p){const av=availIn(p,i.u);if(av!==null){s=av>=need?'hay '+rcAmount(av,i.u):'falta '+rcAmount(need-av,i.u);c=av>=need?COL.OK:COL.Agotado}}return[rcName(i)+(i.note?' ('+i.note+')':''),rcAmount(need,i.u),{t:s,c,b:1}]});
-const blocks=[{h:'Ingredientes',cols:[{t:'Ingrediente',w:270},{t:'Cantidad',w:110},{t:'Stock',w:140}],rows}];
-if(r.steps)blocks.push({text:['Preparacion:',...wrapTxt(r.steps)]});if(r.notes)blocks.push({text:wrapTxt(r.notes)});
-saveBlob(makePDF(r.name,'Receta prep · '+rnd(n)+' tanda'+(n!==1?'s':'')+(r.yq?' · '+rcAmount(r.yq*n,r.yu):''),blocks,'Kitchen Stock Control'),'receta-'+norm(r.name).replace(/[^a-z0-9]+/g,'-')+'.pdf')}
+// Decode and re-encode locally. Only canvas-produced JPEG bytes enter the PDF.
+async function recipeImage(version){
+  const encoded=await loadJPEG(version);
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],{type:'image/jpeg'}));
+  try{
+    const canvas=document.createElement('canvas'),ratio=Math.min(1,960/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
+    canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return {width:canvas.width,height:canvas.height,bytes:atob(canvas.toDataURL('image/jpeg',.9).split(',')[1])};
+  }finally{bitmap.close()}
+}
+function recipeSheet(r,n,image){
+  const pages=[],ink=[.09,.18,.14],green=[.08,.39,.26],mint=[.91,.96,.93],
+    faint=[.965,.976,.968],muted=[.32,.39,.35],white=[1,1,1],gold=[.96,.81,.39];
+  const ctx=document.createElement('canvas').getContext?.('2d');
+  let ops,y;
+  const clean=s=>String(s??'').normalize('NFC').replace(/[’‘]/g,"'").replace(/[“”]/g,'"')
+    .replace(/[–—]/g,'-').replace(/\t/g,' ').replace(/[^\x20-\x7e\xa0-\xff]/g,'');
+  const width=(s,size,bold)=>{
+    if(!ctx)return s.length*size*.62;
+    ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
+    return ctx.measureText(s).width*1.04;
+  };
+  function lines(value,w,size,bold=false){
+    const out=[];
+    for(const paragraph of String(value).split(/\r?\n/)){
+      let line='';
+      for(const word of clean(paragraph).trim().split(/\s+/)){
+        const candidate=line?line+' '+word:word;
+        if(width(candidate,size,bold)<=w){line=candidate;continue}
+        if(line)out.push(line);
+        line='';
+        for(const ch of word){
+          if(line&&width(line+ch,size,bold)>w){out.push(line);line=''}
+          line+=ch;
+        }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  const box=(x,top,w,h,color)=>ops.push(color.join(' ')+' rg '+[x,842-top-h,w,h].join(' ')+' re f');
+  function label(value,x,top,size,bold=false,color=ink){
+    const safe=clean(value).replace(/[\\()]/g,'\\$&');
+    ops.push(color.join(' ')+' rg BT /F'+(bold?2:1)+' '+size+' Tf '+x+' '+(842-top)+' Td ('+safe+') Tj ET');
+  }
+  const amount=rcAmount(r.yq*n,r.yu),count=String(rnd(n));
+  function page(){
+    pages.push(ops=[]);
+    box(0,0,595,46,ink);box(36,18,9,9,gold);
+    label('KITCHEN STOCK CONTROL',54,27,11,true,white);
+    label('RECETAS PREP',463,27,11,true,white);
+    y=68;
+    if(pages.length>1){
+      const name=lines(r.name,523,15,true);
+      for(const l of name){label(l,36,y+12,15,true);y+=18}
+      label(count+(n===1?' tanda':' tandas')+(r.yq?'   /   '+amount:''),36,y+13,12,true,green);y+=30;
+    }
+  }
+  page();
+  const titleWidth=image?310:523;
+  const title=lines(r.name,titleWidth,26,true);
+  const titleHeight=Math.max(image?158:0,title.length*30+92);
+  if(image){
+    const scale=Math.min(193/image.width,titleHeight/image.height);
+    const w=image.width*scale,h=image.height*scale;
+    box(366,y,193,titleHeight,faint);
+    ops.push('q '+w+' 0 0 '+h+' '+(366+(193-w)/2)+' '+(842-y-(titleHeight+h)/2)+' cm /RecipePhoto Do Q');
+  }
+  title.forEach((l,i)=>label(l,36,y+23+i*30,26,true));
+  function metric(x,w,key,value){
+    const top=y+titleHeight-70;
+    box(x,top,w,70,mint);box(x,top,3,70,green);
+    label(key,x+13,top+21,10,true,green);
+    const sz=Math.min(23,23*(w-24)/Math.max(1,width(value,23,true)));
+    label(value,x+13,top+52,sz,true);
+  }
+  const first=r.yq?Math.floor(titleWidth*.4):titleWidth;
+  metric(36,first,'TANDAS',count);
+  if(r.yq)metric(46+first,titleWidth-first-10,'RENDIMIENTO',amount);
+  y+=titleHeight+27;
+  const stock=r.items.some(i=>i.pid&&prod(i.pid));
+  const xs=stock?[47,298,416]:[47,405],ws=stock?[240,107,133]:[346,143];
+  function tableHead(){
+    label('Ingredientes',36,y+15,18,true,green);y+=27;
+    box(36,y,523,30,green);
+    ['INGREDIENTE','CANTIDAD','STOCK'].slice(0,xs.length).forEach((v,j)=>label(v,xs[j],y+20,11,true,white));
+    y+=30;
+  }
+  let firstRow=true;
+  r.items.forEach((i,index)=>{
+    const p=i.pid&&prod(i.pid),need=i.q*n,av=p?availIn(p,i.u):null;
+    const state=!p?'-':av==null?'Sin dato':av>=need?'Hay '+rcAmount(av,i.u):'Falta '+rcAmount(need-av,i.u);
+    const cells=[rcName(i)+(i.note?' ('+i.note+')':''),rcAmount(need,i.u),state];
+    const columns=ws.map((w,j)=>lines(cells[j],w,j===2?12:14,j===1));
+    const length=Math.max(...columns.map(col=>col.length));
+    let start=0;
+    while(start<length){
+      const rowHeight=length*18+18;
+      if(firstRow){
+        if(y+57+Math.min(rowHeight,522)>786)page();
+        tableHead();firstRow=false;
+      }else if(y+36>786||(start===0&&rowHeight<=522&&y+rowHeight>786)){
+        page();tableHead();
+      }
+      const take=Math.min(length-start,Math.floor((786-y-18)/18)),height=take*18+18;
+      if(index%2===0)box(36,y,523,height,faint);
+      columns.forEach((col,j)=>col.slice(start,start+take).forEach((l,k)=>{
+        label(l,xs[j],y+23+k*18,j===2?12:14,j===1,j===2?(av==null?muted:av>=need?green:COL.Agotado):ink);
+      }));
+      start+=take;y+=height;
+    }
+  });
+  function section(name,body,bg){
+    if(!body?.trim())return;
+    const parts=lines(body,484,14);
+    let start=0;
+    while(start<parts.length){
+      if(y+84+Math.min(2,parts.length-start)*21>786)page();
+      y+=20;
+      const take=Math.min(parts.length-start,Math.floor((786-y-60)/21)),height=60+take*21;
+      box(36,y,523,height,bg);box(36,y,4,height,green);
+      label(name+(start?' (continuación)':''),53,y+27,17,true,green);
+      parts.slice(start,start+take).forEach((l,k)=>label(l,53,y+51+k*21,14));
+      start+=take;y+=height;
+    }
+  }
+  section('Preparación',r.steps,mint);
+  section('Notas',r.notes,faint);
+  pages.forEach((p,i)=>{
+    ops=p;box(36,803,523,1,mint);label('Kitchen Stock Control',36,822,10,true,muted);
+    label('Pág. '+(i+1)+' / '+pages.length,483,822,10,false,muted);
+  });
+  return pdfDocument(pages,image);
+}
+async function rcPDF(r,n){
+  const epoch=cloudEpoch,button=$('rcPdf'),photo=photoFor('recipe',r.id);
+  if(button.disabled||!cloudReady)return;
+  const current=()=>epoch===cloudEpoch&&cloudReady&&!document.hidden&&$('rcPdf')===button&&$('modal').classList.contains('on');
+  const fields=[$('rcN'),$('rcQ')].filter(Boolean);
+  button.disabled=true;button.textContent='Generando…';fields.forEach(el=>el.readOnly=true);
+  try{
+    let image=null;
+    if(photo){
+      try{image=await recipeImage(photo.version)}
+      catch(e){
+        if(!current())return;
+        if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return}
+        if(!confirm('No se pudo cargar la foto. ¿Descargar la receta sin imagen?'))return;
+      }
+    }
+    if(current())saveBlob(recipeSheet(r,n,image),'receta-'+norm(r.name).replace(/[^a-z0-9]+/g,'-')+'.pdf');
+  }catch{if(current())toast('No se pudo generar el PDF. Intentá de nuevo.')}
+  finally{
+    button.disabled=false;button.textContent='📄 PDF';fields.forEach(el=>el.readOnly=false);
+  }
+}
 function rcOpen(id,tn){
 const r=data.recipes.find(x=>x.id===id);if(!r)return;const m=$('modal'),o=r.out&&prod(r.out);
 let n=tn||1;
@@ -1022,7 +1180,7 @@ $('rcList').onclick=e=>{const c=e.target.closest('[data-rc]');if(c)rcOpen(c.data
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.5 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.6 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1642,7 +1800,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.5 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.6 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

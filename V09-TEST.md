@@ -1,9 +1,15 @@
-# Kitchen Stock Control — v0.9.5 Test
+# Kitchen Stock Control — v0.9.6 Test
 
 Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=095
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=096
+
+## Changes in 0.9.6
+
+- The recipe PDF includes the current batch count, scaled yield, wrapped ingredient names and notes, and a green preparation section. Stock appears when at least one ingredient links to an active product. Long recipes repeat headings and page numbers.
+- The client requests the private recipe photo on export, decodes it locally and embeds a proportional JPEG. If fetching fails, the user may choose a text-only copy. An access denial or a changed session cancels the export. Downloaded copies include the photo and remain accessible outside the app.
+- Frontend only. Run `node --test tests/v09*-*.mjs`. On mobile, export a photographed recipe at 2.5 batches and compare its ingredients and yield with the screen.
 
 ## Changes in 0.9.5
 

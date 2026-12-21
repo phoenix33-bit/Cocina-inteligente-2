@@ -1,9 +1,15 @@
-# Kitchen Stock Control — v0.9.6 Test
+# Kitchen Stock Control — v0.9.7 Test
 
 Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=096
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=097
+
+## Changes in 0.9.7
+
+- Link ingredients using Producto de inventario. Typing a unique name or alias selects a product. Selecting a product sets its name. Review the selection or choose Sin vincular before saving. Existing free text stays unlinked until edited.
+- The comparison uses the last saved count and its date per product. Compatible repeated lines share one total. Missing counts, unlinked items, archived products and incompatible units never imply zero. The calculation writes no inventory records. PDF and message use the same shortage calculation.
+- UI only. Run `node --test tests/v09*-*.mjs`. The automated salsa example uses simulated inventory. Test with a linked ingredient on mobile by changing batches across the available quantity, then compare the date and quantity with Stock diario.
 
 ## Changes in 0.9.6
 

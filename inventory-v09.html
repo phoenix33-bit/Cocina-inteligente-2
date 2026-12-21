@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.6</title>
+<title>Kitchen Stock Control — TEST v0.9.7</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -136,6 +136,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .rcScale #rcN{border:2px solid var(--green)}
 .rcScale input:focus{outline:3px solid #236b4b33;outline-offset:1px}
 .rcScale input[aria-invalid=true]{border-color:var(--red)}
+.irow .rcLink{grid-column:1/-1;display:grid;gap:4px;font-size:12px;color:var(--green);font-weight:650}
+.rcLink select{width:100%;font-size:14px;font-weight:500;background:#f3f9f5}
+.rcStock{table-layout:fixed}
+.rcStock small{display:block}
+.rcStock td:last-child{font-weight:650}
+@media(max-width:540px){
+ .rcStock th,.rcStock td{padding:8px 3px;font-size:12px}
+ .rcStock th{font-size:10px}
+ .rcStock td:last-child{font-size:11px}
+ .rcStock th:first-child{width:27%}
+ .rcStock th:nth-child(2){width:22%}
+ .rcStock th:nth-child(3){width:24%}
+ .rcStock small.note{font-size:10px}
+ .irow .rcLink{grid-column:1/3}
+ .rcStock #rcRows b{white-space:normal}
+}
 #rcRows b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:580px){
  #productList .prow{grid-template-columns:auto minmax(0,1fr);row-gap:6px}
@@ -156,7 +172,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.6 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.7 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -265,7 +281,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.6 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.7 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -901,8 +917,52 @@ for(const area of ['stockItems','productList']){
 const RU=['g','kg','ml','L','unid.'],DIM={g:['m',1],kg:['m',1000],ml:['v',1],L:['v',1000],'unid.':['c',1]};
 const conv=(q,a,b)=>{const x=DIM[a],y=DIM[b];return x&&y&&x[0]===y[0]?q*x[1]/y[1]:null};
 function lastVal(id){let b=null;data.snapshots.forEach(s=>{if(s.values[id]!=null&&(!b||s.date>b.date||(s.date===b.date&&s.savedAt>=b.savedAt)))b=s});return b?{v:Number(b.values[id]),date:b.date,source:b}:null}
-function availIn(p,u){const lv=lastVal(p.id);if(!lv||p.type!=='quantity')return null;let a,bu;
-if(['kg','L','unid.'].includes(p.unit)){a=lv.v;bu=p.unit}else if(p.packQty){a=lv.v*p.packQty;bu=p.packUnit}else return null;return conv(a,bu,u)}
+function availIn(p,u,lv=lastVal(p.id)){
+  if(!lv||p.type!=='quantity')return null;
+  const direct=conv(lv.v,p.unit,u);
+  if(direct!==null)return direct;
+  return p.packQty>0&&!['kg','g','L','ml'].includes(p.unit)?conv(lv.v*p.packQty,p.packUnit,u):null;
+}
+function stockAmount(value,unit){
+  if(unit==='kg'||unit==='L')return rcAmount(value*1000,unit==='kg'?'g':'ml');
+  return rcAmount(value,unit);
+}
+function rcMatch(name){
+  const key=norm(name.trim());
+  if(!key)return null;
+  const matches=data.products.filter(p=>pNames(p).some(a=>norm(a)===key));
+  return matches.length===1?matches[0]:null;
+}
+// Compare all lines for one product together. Keep calculations in the first compatible unit.
+function recipeStock(r,n){
+  const groups=new Map();
+  const rows=r.items.map(i=>{
+    const p=i.pid&&prod(i.pid);
+    if(!p)return {state:i.pid?'Producto archivado':'Sin vincular'};
+    const lv=lastVal(p.id);
+    if(!lv)return {state:'Sin conteo'};
+    const av=availIn(p,i.u,lv);
+    if(av===null)return {state:'Unidad incompatible',stock:lv.v+' '+uOf(p),date:lv.date};
+    let g=groups.get(p.id);
+    if(!g){
+      g={p,unit:i.u,av,total:0,date:lv.date,count:0};
+      groups.set(p.id,g);
+    }
+    const need=conv(i.q*n,i.u,g.unit);
+    if(need===null){g.mixed=true;return g}
+    g.total+=need;g.count++;
+    return g;
+  });
+  for(const g of groups.values()){
+    g.stock=stockAmount(g.av,g.unit);
+    if(g.mixed){g.state='Unidades distintas';g.stock=null;continue}
+    const diff=g.total-g.av;
+    g.short=diff>1e-10*Math.max(1,g.total,g.av);
+    g.state=g.short?'Faltan '+stockAmount(diff,g.unit):'Suficiente';
+    if(g.count>1)g.state+=' (total)';
+  }
+  return rows;
+}
 const rcTag=id=>{const o=data.recipes.find(r=>r.out===id),n=data.recipes.filter(r=>r.items.some(i=>i.pid===id)).length;return(o?' · Receta: '+esc(o.name):'')+(n?` · Usado en ${n} receta${n>1?'s':''}`:'')};
 const rcBtn=id=>{const r=data.recipes.find(x=>x.out===id);return r?`<button class="ico" data-rc="${esc(r.id)}" aria-label="Ver receta">📖</button>`:''};
 function findRecipe(words){const q=words.filter(w=>!V.stop.has(w)).map(stem);if(!q.length)return null;
@@ -919,12 +979,15 @@ $('rcList').innerHTML=l.length?l.map(r=>{
 // Scale before formatting. Keep two decimal places of precision in the original unit.
 function rcAmount(value,unit){
   const qty=rnd(value);
+  if(value>0&&qty===0)return '<0.01 '+unit;
   if(qty>=1000&&(unit==='g'||unit==='ml')){
     return Number((qty/1000).toFixed(5))+' '+(unit==='g'?'kg':'L');
   }
   return qty+' '+unit;
 }
-function rcMissing(r,n){return r.items.map(i=>{const p=i.pid&&prod(i.pid);if(!p)return null;const av=availIn(p,i.u),need=i.q*n;return av!==null&&av<need?`${p.name}: ${rcAmount(need-av,i.u)}`:null}).filter(Boolean)}
+function rcMissing(r,n){
+  return [...new Set(recipeStock(r,n))].filter(g=>g.short).map(g=>g.p.name+': '+stockAmount(g.total-g.av,g.unit));
+}
 const rcName=i=>{const p=i.pid&&prod(i.pid);return p?p.name:i.n};
 const rcText=(r,n)=>{const ms=rcMissing(r,n);return `*${r.name}*${r.yq?` — ${rcAmount(r.yq*n,r.yu)}`:''} (${rnd(n)} tanda${n!==1?'s':''})\n\n`+r.items.map(i=>`- ${rcName(i)}: ${rcAmount(i.q*n,i.u)}${i.note?' ('+i.note+')':''}`).join('\n')+(ms.length?`\n\n⚠️ *Faltan*\n- ${ms.join('\n- ')}`:'')+(r.steps?`\n\n${r.steps}`:'')};
 // Decode and re-encode locally. Only canvas-produced JPEG bytes enter the PDF.
@@ -1009,7 +1072,7 @@ function recipeSheet(r,n,image){
   metric(36,first,'TANDAS',count);
   if(r.yq)metric(46+first,titleWidth-first-10,'RENDIMIENTO',amount);
   y+=titleHeight+27;
-  const stock=r.items.some(i=>i.pid&&prod(i.pid));
+  const stock=r.items.some(i=>i.pid),comparison=recipeStock(r,n);
   const xs=stock?[47,298,416]:[47,405],ws=stock?[240,107,133]:[346,143];
   function tableHead(){
     label('Ingredientes',36,y+15,18,true,green);y+=27;
@@ -1019,8 +1082,8 @@ function recipeSheet(r,n,image){
   }
   let firstRow=true;
   r.items.forEach((i,index)=>{
-    const p=i.pid&&prod(i.pid),need=i.q*n,av=p?availIn(p,i.u):null;
-    const state=!p?'-':av==null?'Sin dato':av>=need?'Hay '+rcAmount(av,i.u):'Falta '+rcAmount(need-av,i.u);
+    const need=i.q*n,g=comparison[index];
+    const state=[g.stock,g.state,g.date&&fmt(g.date)].filter(Boolean).join('\n');
     const cells=[rcName(i)+(i.note?' ('+i.note+')':''),rcAmount(need,i.u),state];
     const columns=ws.map((w,j)=>lines(cells[j],w,j===2?12:14,j===1));
     const length=Math.max(...columns.map(col=>col.length));
@@ -1036,7 +1099,7 @@ function recipeSheet(r,n,image){
       const take=Math.min(length-start,Math.floor((786-y-18)/18)),height=take*18+18;
       if(index%2===0)box(36,y,523,height,faint);
       columns.forEach((col,j)=>col.slice(start,start+take).forEach((l,k)=>{
-        label(l,xs[j],y+23+k*18,j===2?12:14,j===1,j===2?(av==null?muted:av>=need?green:COL.Agotado):ink);
+        label(l,xs[j],y+23+k*18,j===2?12:14,j===1,j===2?(g.short==null?muted:g.short?COL.Agotado:green):ink);
       }));
       start+=take;y+=height;
     }
@@ -1089,18 +1152,23 @@ function rcOpen(id,tn){
 const r=data.recipes.find(x=>x.id===id);if(!r)return;const m=$('modal'),o=r.out&&prod(r.out);
 let n=tn||1;
 function ingredientRows(){
-const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='';
-if(p){const av=availIn(p,i.u);if(av!==null)s=av>=need?`<span class="pos">✅ hay ${esc(rcAmount(av,i.u))}</span>`:`<span class="neg">⚠️ falta ${esc(rcAmount(need-av,i.u))} (hay ${esc(rcAmount(av,i.u))})</span>`;
-else{const lv=lastVal(p.id);s=lv?`<span class="note">Stock: ${lv.v} ${esc(uOf(p))} · ${status(p,lv.v)}</span>`:'<span class="note">Sin stock registrado</span>'}}
-return `<tr><td>${p?'🔗 ':''}${esc(rcName(i))}${i.note?` <small class="note">(${esc(i.note)})</small>`:''}</td><td><b>${esc(rcAmount(need,i.u))}</b></td><td>${s}</td></tr>`}).join('');
-return rows||'<tr><td colspan="3" class="empty">Sin ingredientes.</td></tr>';
+  const comparison=recipeStock(r,n);
+  return r.items.map((i,index)=>{
+    const g=comparison[index],tone=g.short==null?'note':g.short?'neg':'pos';
+    return `<tr><td>${esc(rcName(i))}${i.note?`<small class="note">${esc(i.note)}</small>`:''}</td>
+      <td><b>${esc(rcAmount(i.q*n,i.u))}</b></td>
+      <td>${g.stock?esc(g.stock):'—'}${g.date?`<small class="note">${esc(fmt(g.date))}</small>`:''}</td>
+      <td class="${tone}">${esc(g.state)}</td></tr>`;
+  }).join('')||'<tr><td colspan="4" class="empty">Sin ingredientes.</td></tr>';
 }
 m.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true"><h3>${esc(r.name)}</h3>${photoButton('recipe',r)}${o?`<p class="note">Produce: <b>${esc(o.name)}</b></p>`:''}
 <div class="rcScale">
 <label class="batchLabel">Tandas ×<input id="rcN" inputmode="decimal" autocomplete="off" value="${rnd(n)}"></label>
 ${r.yq?`<label>Producir (${esc(r.yu)})<input id="rcQ" inputmode="decimal" autocomplete="off" value="${rnd(r.yq*n)}"></label>`:''}
 </div>
-<div style="overflow:auto"><table><thead><tr><th>Ingrediente</th><th>Cantidad</th><th>Stock</th></tr></thead><tbody id="rcRows" aria-live="polite">${ingredientRows()}</tbody></table></div>
+<p class="note">Último conteo guardado de cada producto. Calcular tandas no descuenta stock.</p>
+<table class="rcStock"><thead><tr><th>Ingrediente</th><th>Necesario</th><th>Stock</th><th>Estado</th></tr></thead><tbody id="rcRows" aria-live="polite">${ingredientRows()}</tbody></table>
+${r.items.some(i=>!i.pid)?'<p class="note">Para comparar, entrá en Editar y elegí el producto de inventario de cada ingrediente.</p>':''}
 ${r.steps?`<h4>Preparación</h4><div class="steps">${esc(r.steps).replace(/\n/g,'<br>')}</div>`:''}${r.notes?`<p class="note">${esc(r.notes)}</p>`:''}
 <div class="actions"><button class="btn secondary small" id="rcEd">Editar</button><button class="btn small" id="rcWa">📲 WhatsApp</button><button class="btn secondary small" id="rcPdf">📄 PDF</button><button class="btn secondary small" id="rcCl">Cerrar</button></div></div>`;
 m.classList.add('on');m.onclick=e=>{
@@ -1122,7 +1190,7 @@ function rescale(field){
   }
   $('rcPdf').disabled=$('rcWa').disabled=!valid;
   if(!valid){
-    $('rcRows').innerHTML='<tr><td colspan="3" class="empty">Ingresá un número mayor que cero.</td></tr>';
+    $('rcRows').innerHTML='<tr><td colspan="4" class="empty">Ingresá un número mayor que cero.</td></tr>';
     return;
   }
   n=next;
@@ -1137,13 +1205,21 @@ if(!cloudReady||cloudBusy||cloudLoading)return;
 if(cloudPending)return toast('Confirmá el conteo pendiente antes de editar una receta.');
 const key=id||crypto.randomUUID(),canArchive=id&&window.kitchenUserRole==='admin';
 const r=id?data.recipes.find(x=>x.id===id):{name:'',out:null,yq:null,yu:'L',items:[],steps:'',notes:''},m=$('modal');
-const irow=i=>{const p=i.pid&&prod(i.pid);return `<div class="irow"><input class="in" list="rcProds" value="${esc(p?p.name:i.n||'')}" placeholder="Ingrediente / producto"><input class="iq" type="number" min="0" step="any" inputmode="decimal" value="${esc(i.q)}" placeholder="Cant."><select class="iu">${RU.map(u=>`<option${u===(i.u||'g')?' selected':''}>${u}</option>`).join('')}</select><button class="ico" data-x="1" aria-label="Quitar">✕</button><input class="inote" value="${esc(i.note||'')}" placeholder="Nota (ej. picada)"></div>`};
+const irow=i=>{
+const p=i.pid&&prod(i.pid);
+const chosen=i.pid;
+const options=data.products.map(x=>`<option value="${esc(x.id)}"${chosen===x.id?' selected':''}>${esc(x.name)} · ${esc(uOf(x))}</option>`).join('');
+return `<div class="irow"><input class="in" list="rcProds" value="${esc(p?p.name:i.n||'')}" placeholder="Ingrediente / producto"><input class="iq" type="number" min="0" step="any" inputmode="decimal" value="${esc(i.q)}" placeholder="Cant."><select class="iu">${RU.map(u=>`<option${u===(i.u||'g')?' selected':''}>${u}</option>`).join('')}</select><button class="ico" data-x="1" aria-label="Quitar">✕</button><input class="inote" value="${esc(i.note||'')}" placeholder="Nota (ej. picada)">
+<label class="rcLink">Producto de inventario<select class="ilink">
+<option value="">Sin vincular</option>
+${i.pid&&!p?`<option selected value="${esc(i.pid)}">Producto archivado</option>`:''}
+${options}</select></label></div>`};
 m.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true"><h3>${id?'Editar receta prep':'Nueva receta prep'}</h3><datalist id="rcProds">${data.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
 <div class="formgrid"><label class="wide">Nombre de la receta<input id="rName" maxlength="150" value="${esc(r.name)}"></label>
 <label>Producto que se obtiene (opcional)<select id="rOut"><option value="">— ninguno —</option>${data.products.map(p=>`<option value="${esc(p.id)}"${p.id===r.out?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
 <label>Rendimiento por tanda<input id="rYq" type="number" min="0" step="any" value="${esc(r.yq)}" placeholder="Ej. 5"></label>
 <label>Unidad<select id="rYu">${RU.map(u=>`<option${u===(r.yu||'L')?' selected':''}>${u}</option>`).join('')}</select></label></div>
-<h4>Ingredientes (por 1 tanda)</h4><p class="note">Escribe el nombre de un producto del inventario para enlazarlo (🔗). Los demás quedan como texto libre.</p><div id="rItems">${r.items.map(irow).join('')}</div><button class="btn secondary small" id="rAdd">➕ Ingrediente</button>
+<h4>Ingredientes (por 1 tanda)</h4><p class="note">Si el nombre coincide con un solo producto, se selecciona al escribir. Revisá el vínculo antes de guardar. Al elegir otro producto, el ingrediente toma su nombre.</p><div id="rItems">${r.items.map(irow).join('')}</div><button class="btn secondary small" id="rAdd">➕ Ingrediente</button>
 <label class="wide" style="margin-top:10px">Preparación<textarea id="rSteps" rows="6" style="width:100%">${esc(r.steps||'')}</textarea></label>
 <label class="wide">Notas<textarea id="rNotes" rows="2" style="width:100%">${esc(r.notes||'')}</textarea></label>
 <div class="actions">${canArchive?'<button class="btn danger" id="rDel">Archivar</button>':''}<button class="btn secondary" id="rCancel">Cancelar</button><button class="btn" id="rSave">Guardar receta</button></div></div>`;
@@ -1151,6 +1227,14 @@ m.classList.add('on');m.onclick=null;
 if(!id)$('rName').focus();
 if(!r.items.length)$('rItems').insertAdjacentHTML('beforeend',irow({}));
 $('rAdd').onclick=()=>$('rItems').insertAdjacentHTML('beforeend',irow({}));
+$('rItems').oninput=e=>{
+  if(e.target.matches('.in'))e.target.closest('.irow').querySelector('.ilink').value=rcMatch(e.target.value)?.id||'';
+};
+$('rItems').onchange=e=>{
+  if(!e.target.matches('.ilink'))return;
+  const p=prod(e.target.value);
+  if(p)e.target.closest('.irow').querySelector('.in').value=p.name;
+};
 $('rItems').onclick=e=>{const x=e.target.closest('[data-x]');if(x)x.closest('.irow').remove()};
 $('rCancel').onclick=()=>id?rcOpen(id):m.classList.remove('on');
 if(canArchive)$('rDel').onclick=async()=>{
@@ -1168,8 +1252,8 @@ $('rSave').onclick=async()=>{
     if(!nm||nm.length>200||!valid(field.value)||field.validity.badInput){
       row.scrollIntoView({block:'center'});return toast('Cada ingrediente necesita un nombre y una cantidad positiva.');
     }
-    const p=data.products.find(x=>x.name===nm)||data.products.find(x=>pNames(x).some(a=>norm(a)===norm(nm)));
-    items.push({pid:p?.id??null,n:p?.name??nm,q:Number(field.value),u:row.querySelector('.iu').value,note});
+    const pid=row.querySelector('.ilink').value||null,p=pid&&prod(pid);
+    items.push({pid,n:p?.name??nm,q:Number(field.value),u:row.querySelector('.iu').value,note});
   }
   if(items.length>100)return toast('El máximo es de 100 ingredientes.');
   const rec={id:key,name,out:$('rOut').value||null,yq:yieldField.value===''?null:Number(yieldField.value),
@@ -1180,7 +1264,7 @@ $('rcList').onclick=e=>{const c=e.target.closest('[data-rc]');if(c)rcOpen(c.data
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.6 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.7 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1800,7 +1884,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.6 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.7 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

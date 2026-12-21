@@ -64,6 +64,7 @@ export async function boot({role='editor',session=true,hash='',storage=new Map()
       }
       if(db.offline)return {error:{code:'NETWORK'}};
       if(name==='kitchen_v093_revision')return {data:db.status==='approved'?db.revision:null};
+      if(name==='kitchen_v098_orders')return {data:args.p_backup?{orders:[],events:[],buyers:[]}:{orders:[],products:[],team:[],closed:0,manager:db.role==='admin'}};
       if(name==='kitchen_v09_admin_list')return {data:{requests:[],users:[]}};
       if(name==='kitchen_v093_read'){
         db.reads.push(args);

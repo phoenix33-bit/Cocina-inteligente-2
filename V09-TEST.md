@@ -1,9 +1,19 @@
-# Kitchen Stock Control — v0.9.7 Test
+# Kitchen Stock Control — v0.9.8 Test
 
 Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=097
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=098
+
+## Changes in 0.9.8 · Bestelling
+
+- Apply the recorded migration `20261221171607_kitchen_v098_bestelling_test.sql` only on Kitchen Stock Control - Test. It is already applied on Test. The three private tables deny direct client access. The two authenticated entry points recheck approved membership on every call. The private functions enforce authorization, serialize writes, and log the actor and each state change.
+- Approved editors and admins can request an active product and view the shared order history. Only admins and explicitly delegated buyers can review, prepare a list, mark ordered, receive or cancel. Only admins can delegate in Bestelling → Gestionar responsables. No initial assignments. Account suspension blocks all activity. Existing delegation resumes on reactivation unless separately removed.
+- One open line per product. Choose the purchase quantity and unit independently of the inventory unit. Review can adjust them until ordered. If a newer count arrives after review, review again. A new request, review or order checks the last visible product revision and count. Retrying the same command uses its original UUID. A closed dialog loses the retry token, so check the board before submitting anything again. Stale versions cannot add a receipt twice.
+- Suggestions use the most recent count per product at or below its minimum, including zero. Missing counts are unknown. Review old counts against each product’s frequency. Open lines and deliveries against that same count suppress suggestions. A receipt records only what arrived in this delivery. It never edits counts. Recount separately. Canceling a balance retains previous receipts.
+- Prepare a list from reviewed rows matching the current search, then select lines for PDF or WhatsApp. The list contains names, quantities and units. Internal notes stay in the app. Sharing is manual and has no automatic effect on order state. Confirm ordered separately per line. No supplier or truck scheduling features in this version.
+- The admin JSON copy includes a separate Bestelling snapshot with its own timestamp, events and delegations. Store it privately. Historial loads closed lines 25 at a time. Open cards show their own movements. Refresh on entry, on demand and during access checks while the board is visible and no dialog is open.
+- Run `node --test tests/v09*-*.mjs`. Run `tests/v098-test.sql` on Test as one transaction including rollback. Requires an approved admin, approved editor, pending profile and a counted product without an open order. Verify that totals and permissions are unchanged. The phone test is still required. Request 4 kg of a test item, review it, inspect the PDF, mark ordered, receive 1.5 kg and then 2.5 kg, and verify the closed history and unchanged stock. Check concurrent clients separately.
 
 ## Changes in 0.9.7
 

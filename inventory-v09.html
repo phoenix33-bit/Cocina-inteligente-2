@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.7</title>
+<title>Kitchen Stock Control — TEST v0.9.8</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -161,6 +161,44 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .irow .inote{grid-column:1/3}
  .rcbox,.photoBox{padding:14px}.rcbox .formgrid{grid-template-columns:minmax(0,1fr)}
 }
+/* Bestelling */
+.buyLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.buyLine h2,.buyLine h3{margin:0}
+#buySearch{flex:1;min-width:120px}
+#orders .note,.buyBox .note{color:#53675c;margin:8px 0 12px}
+#orders,#orders button,.buyBox{overflow-wrap:anywhere}
+.buyTabs{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px;margin:14px 0}
+.buyTabs button{cursor:pointer;padding:8px 3px;font-size:12px;font-weight:650;border:1px solid var(--line);border-radius:12px;color:#44564c;background:white}
+.buyTabs b{font-size:19px;display:block}
+.buyTabs [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.buyGrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));align-items:start}
+.buyGrid h3{font-size:16px;flex:1;min-width:105px}
+.buyGrid .btn,.buyBox .btn,#orders .btn{min-height:42px;font-size:14px}
+.buyQty{font-size:19px;font-weight:750;color:var(--green);margin-top:6px}
+.buyGrid details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.buyGrid summary{cursor:pointer;color:var(--green);font-weight:650}
+.buyGrid ol{padding-left:18px}
+.buyGrid li,.buyRow{padding:8px 0;border-bottom:1px solid var(--line)}
+.buyRow:last-child{border:0}
+.buyBox{max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+.buyBox input:not([type=checkbox]),.buyBox select{font-size:16px;width:100%;min-height:46px}
+.buyBox label{font-size:14px;font-weight:600;color:var(--green)}
+.buyBox input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
+.buyBox .buyRow>span{flex:1;min-width:90px}
+.buyBox .actions{position:sticky;bottom:-18px;background:white;padding:12px 0;z-index:1}
+.buyBox .actions .btn{flex:1}
+.buyBox .buyLine small{display:block;font-size:12px;font-weight:400;color:#526358}
+.buyBox .buyLine input[type=search]{flex:1}
+.buyBox .buyPick{position:sticky;top:-18px;padding:10px 0;background:white}
+#buyTeam,#buyMore{margin-top:15px}
+#buyShare{background:var(--green2);padding:12px;border-radius:12px;margin-bottom:12px;font-size:14px}
+#buyStatus.warn{color:var(--red);font-weight:650}
+.buyBox .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.buyBox .formgrid>*{min-width:0}
+.buyBox .buyLine h3{flex:1;min-width:110px}
+.buyBox .buyLine>span{min-width:0}
+.buyBox .buyLine>label{min-width:0}
+.buyBox input:focus,.buyBox select:focus{outline:3px solid #236b4b33;border-color:var(--green)}
 </style>
 </head>
 <body class="auth-locked">
@@ -172,7 +210,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.7 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.8 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -207,9 +245,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <main>
 <div id="syncBanner" role="status" aria-live="polite" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3c6;color:#5f4c16;padding:14px 16px;margin:12px 0;border-radius:14px;border:1px solid #ead179"><span id="syncBannerText" style="flex:1 1 200px">Se detectaron cambios de otra sesión.</span><button id="syncBannerReload" class="btn secondary small" type="button">Actualizar vista</button></div>
 <nav>
-<button class="active" data-tab="dashboard">Resumen</button><button data-tab="stock">Stock diario</button><button data-tab="products">Productos</button><button data-tab="recipes">Recetas prep</button><button data-tab="history">Historial</button><button data-tab="analysis">Análisis</button><button data-tab="inbox">Avisos<span class="bdg" id="inboxBadge"></span></button><button id="backupNav" data-tab="backup" hidden>Copias de seguridad</button><button data-tab="users" id="usersNav" hidden>Usuarios <span id="accessBadge"></span></button>
+<button class="active" data-tab="dashboard">Resumen</button><button data-tab="stock">Stock diario</button><button data-tab="orders">Bestelling</button><button data-tab="products">Productos</button><button data-tab="recipes">Recetas prep</button><button data-tab="history">Historial</button><button data-tab="analysis">Análisis</button><button data-tab="inbox">Avisos<span class="bdg" id="inboxBadge"></span></button><button id="backupNav" data-tab="backup" hidden>Copias de seguridad</button><button data-tab="users" id="usersNav" hidden>Usuarios <span id="accessBadge"></span></button>
 </nav>
 
+<section class="page" id="orders">
+<div class="buyLine"><h2>Bestelling</h2><button class="btn" id="buyNew" disabled>＋ Solicitar</button></div>
+<p class="note" id="buyRole"></p>
+<div class="buyTabs" id="buyTabs">
+<button data-view="open">Abiertos <b id="buyOpen">–</b></button>
+<button data-view="low">Sugerencias <b id="buyLow">–</b></button>
+<button data-view="past">Historial <b id="buyPast">–</b></button>
+</div>
+<div class="buyLine"><input type="search" placeholder="Buscar producto" id="buySearch" aria-label="Buscar producto en pedidos"><button class="btn secondary" id="buyRefresh">Actualizar</button></div>
+<p class="note" role="status" id="buyStatus"></p>
+<div id="buyContent"></div>
+<button id="buyTeam" class="btn secondary" hidden>Gestionar responsables</button>
+</section>
 <section class="page" id="users"><h2>Usuarios y solicitudes</h2><p class="sub">Solo el administrador puede conceder o suspender acceso. Las invitaciones requieren confirmación del correo.</p><div class="toolbar"><button class="btn secondary" id="reloadAccess">Actualizar solicitudes</button><span class="note" id="accessStatus" role="status"></span></div><div class="panel"><h3>Solicitudes de acceso</h3><div id="accessRequests"></div></div><div class="panel" style="margin-top:14px"><h3>Usuarios existentes</h3><div id="accessUsers"></div></div></section>
 <section class="page active" id="dashboard">
 <h2>Resumen de cocina</h2><p class="sub">Estado del inventario y alertas del día.</p>
@@ -276,12 +327,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 <section class="page" id="backup">
 <h2>Datos y copias de seguridad</h2><p class="sub">Entorno de pruebas: los productos y conteos se leen de Supabase Test. Exportación disponible; importación y restablecimiento bloqueados.</p>
-<div class="panel"><h3>Copia de seguridad</h3><p class="note">Incluye productos, conteos, recetas y fotos de prueba, también los archivados. Guardá el archivo en un lugar privado.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
+<div class="panel"><h3>Copia de seguridad</h3><p class="note">Incluye pedidos, productos, conteos, recetas y fotos de prueba, también los archivados. Guardá el archivo en un lugar privado.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
 <div class="panel" style="margin-top:14px"><h3>Atajos de voz aprendidos</h3><p class="note">Cuando una palabra puede ser varios productos (ej. «cesar») la app te pregunta cuál y lo recuerda. También puedes añadir alias de voz a cada producto al editarlo.</p><label class="note"><input type="checkbox" id="vLearn"> Recordar mis elecciones</label><div id="vmapList"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.7 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.8 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -329,7 +380,7 @@ function activeSnap(date){const ss=data.snapshots.filter(s=>s.date===date);if(!s
 
 function status(p,v){if(v===null||v===undefined||v==='')return 'Sin registrar';if(Number(v)<=0)return 'Agotado';if(Number(v)<=Number(p.min))return 'Stock bajo';return 'OK'}
 function pill(st){return `<span class="pill ${st==='OK'?'ok':st==='Agotado'?'out':st==='Stock bajo'?'low':''}">${st}</span>`}
-function showTab(tab){if(['backup','users'].includes(tab)&&window.kitchenUserRole!=='admin')return;flush();$('acBox').classList.remove('on');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='dashboard')renderDashboard();if(tab==='stock')renderStock();if(tab==='products')renderProducts();if(tab==='history')renderHistory();if(tab==='analysis')renderAnalysis();if(tab==='inbox')renderInbox();if(tab==='recipes')renderRecipes();if(tab==='users')loadAccessPanel()}
+function showTab(tab){if(['backup','users'].includes(tab)&&window.kitchenUserRole!=='admin')return;flush();$('acBox').classList.remove('on');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='dashboard')renderDashboard();if(tab==='stock')renderStock();if(tab==='products')renderProducts();if(tab==='history')renderHistory();if(tab==='analysis')renderAnalysis();if(tab==='inbox')renderInbox();if(tab==='recipes')renderRecipes();if(tab==='users')loadAccessPanel();if(tab==='orders')buyLoad()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 const UNITS=[['unid.','Unidades'],['kg','Kg'],['L','Litros'],['bandejas','Bandejas'],['cajas','Cajas'],['bolsas','Bolsas'],['baldes','Baldes (buckets)']],PACKU=['kg','g','L','ml','unid.'];
 function setupSelects(){[['filterCategory',1],['pCat',0]].forEach(([id,all])=>{const el=$(id),val=el.value;el.innerHTML=(all?'<option value="all">Todas las categorías</option>':'')+cats.map(c=>`<option>${esc(c)}</option>`).join('');if(val&&[...el.options].some(o=>o.value===val))el.value=val});
@@ -1002,11 +1053,11 @@ async function recipeImage(version){
     return {width:canvas.width,height:canvas.height,bytes:atob(canvas.toDataURL('image/jpeg',.9).split(',')[1])};
   }finally{bitmap.close()}
 }
-function recipeSheet(r,n,image){
+function sheetLayout(){
   const pages=[],ink=[.09,.18,.14],green=[.08,.39,.26],mint=[.91,.96,.93],
     faint=[.965,.976,.968],muted=[.32,.39,.35],white=[1,1,1],gold=[.96,.81,.39];
   const ctx=document.createElement('canvas').getContext?.('2d');
-  let ops,y;
+  let ops;
   const clean=s=>String(s??'').normalize('NFC').replace(/[’‘]/g,"'").replace(/[“”]/g,'"')
     .replace(/[–—]/g,'-').replace(/\t/g,' ').replace(/[^\x20-\x7e\xa0-\xff]/g,'');
   const width=(s,size,bold)=>{
@@ -1037,9 +1088,15 @@ function recipeSheet(r,n,image){
     const safe=clean(value).replace(/[\\()]/g,'\\$&');
     ops.push(color.join(' ')+' rg BT /F'+(bold?2:1)+' '+size+' Tf '+x+' '+(842-top)+' Td ('+safe+') Tj ET');
   }
+  return {pages,ink,green,mint,faint,muted,white,gold,lines,width,box,label,
+    start(){pages.push(ops=[]);return ops},select(page){ops=page}};
+}
+function recipeSheet(r,n,image){
+  const {pages,ink,green,mint,faint,muted,white,gold,lines,width,box,label,start,select}=sheetLayout();
+  let ops,y;
   const amount=rcAmount(r.yq*n,r.yu),count=String(rnd(n));
   function page(){
-    pages.push(ops=[]);
+    ops=start();
     box(0,0,595,46,ink);box(36,18,9,9,gold);
     label('KITCHEN STOCK CONTROL',54,27,11,true,white);
     label('RECETAS PREP',463,27,11,true,white);
@@ -1121,7 +1178,7 @@ function recipeSheet(r,n,image){
   section('Preparación',r.steps,mint);
   section('Notas',r.notes,faint);
   pages.forEach((p,i)=>{
-    ops=p;box(36,803,523,1,mint);label('Kitchen Stock Control',36,822,10,true,muted);
+    select(p);box(36,803,523,1,mint);label('Kitchen Stock Control',36,822,10,true,muted);
     label('Pág. '+(i+1)+' / '+pages.length,483,822,10,false,muted);
   });
   return pdfDocument(pages,image);
@@ -1264,7 +1321,309 @@ $('rcList').onclick=e=>{const c=e.target.closest('[data-rc]');if(c)rcOpen(c.data
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.7 TEST · Tablas independientes · sin escritura JSON ===== */
+/* Bestelling. Read the board separately so an order never resets a stock draft. */
+const buyLabels={requested:'Solicitado',reviewed:'Revisado',ordered:'Pedido',partial:'Parcial',received:'Recibido',cancelled:'Cancelado'};
+const buyUnits=['kg','g','L','ml','unid.','cajas','bolsas','baldes','bandejas','botellas','paquetes'];
+const buyClosed=o=>['received','cancelled'].includes(o.state);
+const buyTime=t=>new Date(t).toLocaleString('es',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const buyLeft=o=>Number((o.qty-o.received).toFixed(3));
+const buyProduct=id=>buyBoard?.products.find(p=>p.id===id);
+const buyMatch=(p,q)=>norm([p.name,p.cat,p.alias].join(' ')).includes(norm(q.trim()));
+const buyReady=(o,p)=>o.state==='reviewed'&&!!p&&o.name===p.name&&o.count_id===p.count_id;
+let buyBoard=null,buyView='open',buyLimit=25,buyLoading=false,buySaving=false,buyFresh=false;
+function buyReset(){
+  buyBoard=null;buyView='open';buyLimit=25;buyLoading=buySaving=buyFresh=false;
+  $('buySearch').value='';$('buyTeam').hidden=true;$('buyNew').disabled=true;$('buyRefresh').disabled=false;
+  for(const id of ['buyStatus','buyRole','buyContent','buyOpen','buyLow','buyPast'])$(id).replaceChildren();
+}
+function buySuggestions(board){
+  const active=new Set(board.orders.filter(o=>!buyClosed(o)).map(o=>o.product));
+  return board.products.filter(p=>!active.has(p.id)&&!p.delivered&&['Stock bajo','Agotado'].includes(status(p,p.value)))
+    .sort((a,b)=>Number(a.value>0)-Number(b.value>0)||a.name.localeCompare(b.name));
+}
+function buyStock(p){
+  if(!p)return '<p class="note">Producto archivado</p>';
+  if(!p.date||p.value==null)return '<p class="note">Sin conteo guardado</p>';
+  const days=daysSince(p.date),warning=days<0?'Fecha futura':p.delivered?'Recontar tras la recepción':days>=dueDays(p)?'Revisar conteo':'';
+  return '<p class="note">Último conteo · <b>'+esc(p.value+' '+p.unit)+'</b> · '+fmt(p.date)+
+    (warning?' <span class="pill low">'+warning+'</span>':'')+'</p>';
+}
+function buyAction(action,key,label,style=''){
+  return '<button class="btn '+style+'" data-buy="'+action+'" data-key="'+esc(key)+'">'+label+'</button>';
+}
+function buyHistory(o){
+  return '<details data-log="'+esc(o.id)+'"><summary>Movimientos ('+o.events.length+')</summary><ol>'+o.events.map((e,i)=>{
+    const diff=Number((e.received-(o.events[i-1]?.received||0)).toFixed(3));
+    const amount=e.action==='receive'?'+'+diff+' '+e.unit:e.action==='cancel'?'':e.qty+' '+e.unit;
+    return '<li><b>'+buyLabels[e.state]+' '+esc(amount)+'</b><br>'+esc(e.actor)+' · '+buyTime(e.at)+
+      (e.note?'<br>'+esc(e.note):'')+'</li>';
+  }).join('')+'</ol></details>';
+}
+function buyCard(o){
+  const p=buyProduct(o.product),closed=buyClosed(o),buttons=[];
+  const review=['requested','reviewed'].includes(o.state),waiting=['ordered','partial'].includes(o.state);
+  if(buyBoard.manager&&!closed){
+    if(p&&review){
+      if(buyReady(o,p))buttons.push(buyAction('order',o.id,'Marcar pedido'));
+      buttons.push(buyAction('review',o.id,o.state==='requested'?'Revisar':'Volver a revisar',buyReady(o,p)?'secondary':''));
+    }
+    if(waiting)buttons.push(buyAction('receive',o.id,'Registrar recepción'));
+    buttons.push(buyAction('cancel',o.id,o.received?'Cancelar saldo':'Cancelar','danger'));
+  }
+  const hint=p&&o.state==='reviewed'&&!buyReady(o,p)?'<div class="alert">Cambió el producto o su conteo. Revisar de nuevo.</div>':'';
+  return '<article class="panel"><div class="buyLine"><h3>'+esc(o.name)+'</h3><span class="pill '+
+    (o.state==='cancelled'?'out':['requested','partial'].includes(o.state)?'low':'ok')+'">'+buyLabels[o.state]+'</span></div>'+
+    '<div class="buyQty">'+esc(o.qty+' '+o.unit)+'</div>'+
+    (o.received?'<div>Recibido '+esc(o.received+' '+o.unit)+(o.state==='partial'?' · <b>Faltan '+esc(buyLeft(o)+' '+o.unit)+'</b>':'')+'</div>':'')+
+    (o.note?'<div>'+esc(o.note)+'</div>':'')+(closed?'':buyStock(p))+hint+
+    '<div class="note">'+buyTime(o.updated_at)+' · '+esc(o.events.at(-1)?.actor)+'</div>'+
+    (buttons.length?'<div class="actions">'+buttons.join('')+'</div>':'')+buyHistory(o)+'</article>';
+}
+function renderBuy(){
+  const board=buyBoard;if(!board)return;
+  const open=board.orders.filter(o=>!buyClosed(o)),low=buySuggestions(board),past=board.orders.filter(buyClosed);
+  const q=$('buySearch').value,rows=({open,low,past})[buyView].filter(r=>buyMatch(r,q));
+  const ready=open.filter(o=>buyReady(o,buyProduct(o.product))&&buyMatch(o,q));
+  $('buyRole').textContent=board.manager?'Podés revisar pedidos y registrar entregas. Recibir mercadería no modifica el stock.':
+    'Podés solicitar productos y seguir su estado. Un responsable revisará las cantidades.';
+  $('buyTeam').hidden=window.kitchenUserRole!=='admin';
+  $('buyOpen').textContent=open.length;$('buyLow').textContent=low.length;$('buyPast').textContent=board.closed;
+  $('buyTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===buyView)));
+  let intro='';
+  if(buyView==='low')intro='<p class="note">Productos en el mínimo o por debajo, según su último conteo. Elegí cuánto pedir. Si ya llegó mercadería, hacé un nuevo conteo para volver a sugerirla.</p>';
+  if(buyView==='open'&&board.manager&&ready.length)intro='<div class="buyLine" id="buyShare"><b>Revisados · '+ready.length+'</b>'+buyAction('share','','Preparar lista')+'</div>';
+  if(buyView==='past')intro='<p class="note">Recibidos y cancelados · '+past.length+' de '+board.closed+' cargados</p>';
+  const empty=q?'Sin resultados en esta vista.':({open:'Sin pedidos abiertos. Usá ＋ Solicitar o revisá Sugerencias.',low:'Sin sugerencias nuevas de stock bajo.',past:'Todavía no hay pedidos cerrados.'})[buyView];
+  const expanded=Array.from($('buyContent').querySelectorAll('details[open]'),el=>el.dataset.log);
+  $('buyContent').innerHTML=intro+'<div class="buyGrid">'+(rows.length?rows.map(r=>buyView==='low'?
+    '<article class="panel"><div class="buyLine"><h3>'+esc(r.name)+'</h3>'+pill(status(r,r.value))+'</div>'+buyStock(r)+
+    '<div class="buyLine"><span class="note">Mínimo · '+esc(r.min+' '+r.unit)+'</span>'+buyAction('request',r.id,'Solicitar')+'</div></article>':buyCard(r)).join(''):
+    '<div class="panel empty">'+empty+'</div>')+'</div>'+
+    (buyView==='past'&&past.length<board.closed?'<button class="btn secondary" id="buyMore" data-buy="more">Cargar más</button>':'');
+  $('buyContent').querySelectorAll('details').forEach(el=>el.open=expanded.includes(el.dataset.log));
+  buyLock();
+}
+function buyLock(){
+  const blocked=!buyFresh||buyLoading||buySaving;
+  $('buyNew').disabled=$('buyTeam').disabled=blocked;
+  $('buyRefresh').disabled=buySaving||buyLoading;
+  $('buyContent').querySelectorAll('button').forEach(b=>b.disabled=blocked);
+}
+async function buyLoad(){
+  if(!cloudReady||buyLoading||buySaving||$('modal').classList.contains('on'))return false;
+  const epoch=cloudEpoch;buyLoading=true;buyLock();
+  $('buyStatus').textContent='Actualizando pedidos…';
+  try{
+    const board=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v098_orders',{p_limit:buyLimit,p_backup:false})));
+    if(epoch!==cloudEpoch)return false;
+    if(!Array.isArray(board.products)||!Array.isArray(board.orders))throw Error('incomplete');
+    const same=JSON.stringify(board)===JSON.stringify(buyBoard);
+    buyBoard=board;buyFresh=true;
+    if(!same)renderBuy();
+    $('buyStatus').classList.remove('warn');
+    $('buyStatus').textContent='Actualizado · '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+    return true;
+  }catch(e){
+    if(epoch!==cloudEpoch)return false;
+    buyFresh=false;
+    if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
+    else{
+      $('buyStatus').classList.add('warn');
+      $('buyStatus').textContent='No se pudo actualizar. Los datos pueden estar desactualizados. Reintentá con conexión.';
+    }
+    return false;
+  }finally{if(epoch===cloudEpoch){buyLoading=false;buyLock()}}
+}
+function buyDialog(title,html,back='Cerrar'){
+  const m=$('modal');m.onclick=null;
+  m.innerHTML='<div class="mbox buyBox" role="dialog" aria-modal="true" aria-labelledby="buyTitle"><div class="buyLine"><h3 id="buyTitle">'+esc(title)+'</h3><button id="buyClose" class="btn secondary">'+back+'</button></div>'+html+'</div>';
+  m.classList.add('on');$('buyClose').onclick=buyDismiss;
+}
+function buyDismiss(){
+  if(buySaving)return;
+  const m=$('modal');m.classList.remove('on');m.replaceChildren();m.onclick=null;
+  if($('orders').classList.contains('active'))buyLoad();
+}
+function buyPick(){
+  buyDialog('Solicitar producto','<div class="buyPick"><input type="search" id="buyFind" placeholder="Producto o categoría" aria-label="Producto o categoría"></div><div id="buyOptions"></div>');
+  const active=new Map(buyBoard.orders.filter(o=>!buyClosed(o)).map(o=>[o.product,o]));
+  const list=()=>{
+    $('buyOptions').innerHTML=buyBoard.products.filter(p=>buyMatch(p,$('buyFind').value)).map(p=>{
+      const current=active.get(p.id);
+      return '<div class="buyRow buyLine"><span><b>'+esc(p.name)+'</b>'+buyStock(p)+'</span>'+
+        (current?'<span class="pill low">'+buyLabels[current.state]+' · '+esc(current.qty+' '+current.unit)+'</span>':buyAction('request',p.id,'Elegir'))+'</div>';
+    }).join('')||'<p class="note">No hay productos que coincidan.</p>';
+  };
+  $('buyOptions').onclick=e=>{
+    const btn=e.target.closest('[data-key]');if(btn)buyForm('request',btn.dataset.key);
+  };
+  $('buyFind').oninput=list;list();$('buyFind').focus();
+}
+function buyQuantity(raw){
+  const s=String(raw).trim().replace(',','.');
+  return /^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(s)&&Number(s)>0&&Number(s)<=1000000?Number(s):null;
+}
+function buyForm(action,key){
+  const o=action==='request'?null:buyBoard.orders.find(x=>x.id===key);
+  const p=buyProduct(o?o.product:key);
+  const entry=action==='request'||action==='review',receipt=action==='receive';
+  const unit=o?.unit||p?.unit;
+  const labels={request:'Enviar solicitud',review:'Guardar revisión',order:'Marcar como pedido',receive:'Guardar recepción',cancel:o?.received?'Cancelar saldo':'Cancelar pedido'};
+  const payload={action};
+  if(o)Object.assign(payload,{id:o.id,version:o.version});
+  if(entry||action==='order')Object.assign(payload,{product:p.id,revision:p.revision,count_id:p.count_id});
+  const instructions={
+    request:'¿Cuánto hace falta pedir?',review:'Confirmá la cantidad y la unidad de compra.',
+    order:'Confirmá solo si ya hiciste el pedido. Este botón no envía mensajes.',
+    receive:'Ingresá solo lo que llegó ahora. El stock se actualiza con un nuevo conteo.',
+    cancel:'Se cerrará este pedido. Las recepciones anteriores quedarán en el historial.'
+  };
+  buyDialog(labels[action],'<h3 style="margin-top:14px">'+esc(entry?p.name:o.name)+'</h3>'+
+    (o?'<div class="buyQty">'+esc(o.qty+' '+o.unit)+'</div>':'')+
+    buyStock(p)+(receipt?'<b>Pendiente · '+esc(buyLeft(o)+' '+o.unit)+'</b>':'')+
+    '<p class="note">'+instructions[action]+'</p>'+
+    (entry||receipt?'<div class="formgrid"><label>'+(entry?'Cantidad':'Llegó ahora')+
+      '<input id="buyQty" inputmode="decimal" placeholder="0" value="'+(entry&&o?o.qty:'')+'"></label>'+
+      (entry?'<label>Unidad<select id="buyUnit">'+(buyUnits.includes(unit)?'':'<option value="">Elegir</option>')+
+        buyUnits.map(u=>'<option'+(u===unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label>':
+        '<label>Unidad<input disabled value="'+esc(unit)+'"></label>')+
+      (entry?'<label class="wide">Nota para el equipo (opcional)<input id="buyNote" maxlength="200" placeholder="Ej. caja de 5 kg" value="'+esc(o?.note)+'"></label>':
+       '<button class="btn secondary wide" id="buyAll">Llegó todo lo pendiente</button>')+'</div>':'')+
+    '<div role="status" id="buyFeedback" class="note"></div><div class="actions"><button class="btn '+(action==='cancel'?'danger':'')+'" id="buySave">'+labels[action]+'</button></div>');
+  if(receipt){
+    $('buyQty').oninput=()=>{
+      const q=buyQuantity($('buyQty').value),left=buyLeft(o);
+      $('buyFeedback').textContent=!q?'':q>left?'Supera lo pendiente.':q===left?'Recepción completa':'Quedarán '+Number((left-q).toFixed(3))+' '+unit+' pendientes.';
+    };
+    $('buyAll').onclick=()=>{$('buyQty').value=buyLeft(o);$('buyQty').oninput()};
+  }
+  $('buySave').onclick=()=>{
+    if(entry||receipt){
+      payload.qty=buyQuantity($('buyQty').value);
+      if(!payload.qty)return toast('Ingresá una cantidad positiva con hasta 3 decimales.');
+      if(receipt&&payload.qty>buyLeft(o))return toast('La entrega supera la cantidad pendiente.');
+      if(entry){
+        payload.unit=$('buyUnit').value;payload.note=$('buyNote').value.trim();
+        if(!buyUnits.includes(payload.unit))return toast('Elegí una unidad de compra.');
+      }
+    }
+    return buySend({...payload,token:crypto.randomUUID()});
+  };
+}
+function buyPermissions(){
+  buyDialog('Responsables','<p class="note">Pueden revisar cantidades, preparar listas, marcar pedidos, recibir y cancelar. Este permiso no da acceso a la administración de usuarios. Si suspendés la cuenta, el permiso queda inactivo hasta que la reactives o lo quites.</p><div id="buyPeople">'+
+    (buyBoard.team.map(u=>'<div class="buyLine buyRow"><span>'+esc(u.name)+(u.approved?'':' · Suspendido')+'</span>'+
+    buyAction(u.enabled?'revoke':'grant',u.id,u.enabled?'Quitar permiso':'Hacer responsable',u.enabled?'danger':'')+'</div>').join('')||'Sin editores disponibles.')+'</div><div class="actions" id="buyConfirm"></div>');
+  $('buyPeople').onclick=e=>{
+    const b=e.target.closest('[data-key]');if(!b||buySaving)return;
+    const target=b.dataset.key,action=b.dataset.buy,u=buyBoard.team.find(person=>person.id===target);
+    if(!confirm((action==='grant'?'¿Dar permiso de pedidos a ':'¿Quitar permiso de pedidos a ')+u.name+'?'))return;
+    $('buyConfirm').innerHTML='<button id="buySave" class="btn">Guardar</button>';
+    buySend({action,target,token:crypto.randomUUID()});
+  };
+}
+async function buySend(cmd){
+  if(!cloudReady||buySaving||buyLoading)return;
+  const epoch=cloudEpoch;
+  buySaving=true;buyLock();
+  const button=$('buySave');button.textContent='Guardando…';
+  $('modal').querySelectorAll('input,select,button').forEach(el=>el.disabled=true);
+  let message;
+  try{
+    requireAccess(await timedRequest(cloudClient.rpc('kitchen_v098_change',{p_input:cmd})));
+    if(epoch!==cloudEpoch)return;
+    if(cmd.action==='request'){$('buySearch').value='';buyView='open'}
+    message=({request:'Solicitud registrada',review:'Cantidad revisada',order:'Pedido registrado',receive:'Recepción registrada · stock sin modificar',cancel:'Pedido cancelado',grant:'Responsable asignado',revoke:'Permiso retirado'})[cmd.action];
+  }catch(e){
+    if(epoch!==cloudEpoch)return;
+    if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return}
+    message=({KC096:'Ya hay un pedido abierto para este producto.',KC097:'Cambió el producto o el conteo. Revisá los datos actualizados.',
+      KC098:'Solo un responsable puede hacer este cambio.',KC099:'Otra persona modificó este pedido. Revisalo antes de continuar.',
+      '22023':'Datos inválidos. Comprobá la cantidad, unidad y estado del pedido.'})[e.code];
+    if(!message){
+      buyFresh=false;
+      $('buyClose').disabled=button.disabled=false;
+      button.textContent='Reintentar el mismo envío';button.onclick=()=>buySend(cmd);
+      toast('No se confirmó el guardado. Reintentá o cerrá y revisá el historial antes de repetirlo.',8000);
+      return;
+    }
+  }finally{if(epoch===cloudEpoch){buySaving=false;buyLock()}}
+  buyFresh=false;buyBoard=null;
+  for(const id of ['buyContent','buyOpen','buyLow','buyPast','buyRole'])$(id).replaceChildren();
+  $('buyTeam').hidden=true;buyLock();
+  toast(message,4500);buyDismiss();
+}
+function buyMessage(list){
+  return ['*Bestelling · '+fmt(today())+'*',...list.map(o=>'• '+o.name+' · '+o.qty+' '+o.unit)].join('\n');
+}
+function buyPDF(list){
+  const {pages,start,box,label,lines,ink,white,green,mint,faint,muted,gold,select}=sheetLayout();
+  let y;
+  function page(){
+    start();
+    box(0,0,595,46,ink);box(36,18,9,9,gold);
+    label('KITCHEN STOCK CONTROL',54,27,11,true,white);
+    label('BESTELLING',472,27,11,true,white);
+    label('Lista de pedido',36,92,25,true);
+    label(fmt(today()),463,92,14,true,green);
+    box(36,118,523,31,green);
+    label('PRODUCTO',48,139,11,true,white);label('CANTIDAD',393,139,11,true,white);
+    y=149;
+  }
+  page();
+  list.forEach((o,i)=>{
+    const name=lines(o.name,330,14),amount=lines(o.qty+' '+o.unit,155,14,true);
+    const n=Math.max(name.length,amount.length);
+    if(y+20+n*18>786&&y>149)page();
+    let offset=0;
+    while(offset<n){
+      if(y+38>786)page();
+      const take=Math.min(n-offset,Math.floor((786-y-20)/18)),height=20+take*18;
+      if(i%2===0)box(36,y,523,height,faint);
+      name.slice(offset,offset+take).forEach((line,j)=>label(line,48,y+24+j*18,14));
+      amount.slice(offset,offset+take).forEach((line,j)=>label(line,393,y+24+j*18,14,true,green));
+      offset+=take;y+=height;
+    }
+  });
+  pages.forEach((p,i)=>{
+    select(p);box(36,803,523,1,mint);label(list.length+' producto'+(list.length===1?'':'s'),36,822,10,true,muted);
+    label('Pág. '+(i+1)+' / '+pages.length,483,822,10,false,muted);
+  });
+  return pdfDocument(pages);
+}
+async function buyPreview(){
+  const epoch=cloudEpoch;
+  if(!await buyLoad()||epoch!==cloudEpoch||!buyBoard?.manager||!$('orders').classList.contains('active')||document.hidden)return;
+  const list=buyBoard.orders.filter(o=>buyReady(o,buyProduct(o.product))&&buyMatch(o,$('buySearch').value)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!list.length)return toast('No quedan pedidos revisados para compartir.');
+  buyDialog('Lista de pedido','<p class="note">Elegí los productos revisados. Solo se comparten nombre, cantidad y unidad. Después de enviar, marcá cada producto como pedido.</p>'+
+    '<div id="buyChoices">'+list.map((o,i)=>'<label class="buyLine buyRow"><input type="checkbox" checked data-line="'+i+'"><span>'+esc(o.name)+'</span><b>'+esc(o.qty+' '+o.unit)+'</b></label>').join('')+'</div>'+
+    '<div class="actions"><button class="btn" id="buyWA">WhatsApp</button><button class="btn secondary" id="buyPDF">Descargar PDF</button></div>');
+  function choose(fn){
+    const rows=Array.from($('buyChoices').querySelectorAll('input:checked'),el=>list[el.dataset.line]);
+    if(epoch!==cloudEpoch||!cloudReady||document.hidden)return;
+    if(!rows.length)return toast('Elegí al menos un producto.');
+    fn(rows);
+  }
+  $('buyWA').onclick=()=>choose(rows=>window.open('https://wa.me/?text='+encodeURIComponent(buyMessage(rows)),'_blank','noopener,noreferrer'));
+  $('buyPDF').onclick=()=>choose(rows=>saveBlob(buyPDF(rows),'bestelling-'+today()+'.pdf'));
+}
+$('buyNew').onclick=buyPick;$('buyTeam').onclick=buyPermissions;
+$('buyRefresh').onclick=buyLoad;$('buySearch').oninput=renderBuy;
+$('buyTabs').onclick=e=>{
+  const b=e.target.closest('[data-view]');if(!b)return;
+  buyView=b.dataset.view;$('buySearch').value='';renderBuy();
+};
+$('buyContent').onclick=e=>{
+  const b=e.target.closest('[data-buy]');
+  if(!b||!buyFresh||buyLoading||buySaving)return;
+  const {buy,key}=b.dataset;
+  if(buy==='more'){buyLimit+=25;return buyLoad()}
+  if(buy==='share')return buyPreview();
+  buyForm(buy,key);
+};
+
+/* ===== v0.9.8 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1467,6 +1826,7 @@ async function checkRemote(){
       cloudStatus('Nube: sincronizada · pruebas · '+window.kitchenUserRole);
     }
     if(window.kitchenUserRole==='admin')loadAccessPanel();
+    if($('orders').classList.contains('active'))buyLoad();
   }catch(e){
     if(epoch!==cloudEpoch||serial!==checkSerial)return;
     if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
@@ -1570,7 +1930,12 @@ async function readInventory(backup=false){
   if(!raw.revision||!Array.isArray(payload.cats))throw Error('Respuesta incompleta');
   if(backup&&payload.snapshots.reduce((n,s)=>n+Object.keys(s.values).length,0)!==raw.valueCount)
     throw Error('Faltan cantidades. Vuelve a generar la copia.');
-  if(backup)await backupPhotos(payload,epoch);
+  if(backup){
+    await backupPhotos(payload,epoch);
+    if(epoch!==cloudEpoch)throw Error('Sesión cambiada');
+    payload.bestelling=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v098_orders',{p_limit:0,p_backup:true})));
+    if(!['orders','events','buyers'].every(k=>Array.isArray(payload.bestelling[k])))throw Error('Faltan pedidos');
+  }
   return {payload,revision:raw.revision,asOf:raw.asOf};
 }
 async function refreshCloud(){
@@ -1749,7 +2114,7 @@ window.initializeKitchenCloud=async function(client,user){
 };
 window.resetKitchenCloudSession=function(){
   document.body.classList.add('auth-locked');document.body.classList.remove('checking-access');
-  clearRecovery();++cloudEpoch;++checkSerial;
+  clearRecovery();++cloudEpoch;++checkSerial;buyReset();
   clearTimeout(verifyTimer);clearTimeout(cloudSyncTimer);
   checkAgain=pollBusy=accessBusy=manualRefreshInProgress=remoteRefreshNeeded=realtimeSubscribed=false;
   lastRevision=null;lastVisibilityChangeAt=0;clearRemoteBanner();adminControls(false);
@@ -1884,7 +2249,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.7 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.8 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

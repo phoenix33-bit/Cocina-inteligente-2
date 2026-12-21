@@ -1,9 +1,15 @@
-# Kitchen Stock Control — v0.9.3 Test
+# Kitchen Stock Control — v0.9.4 Test
 
 Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=093
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=094
+
+## Changes in 0.9.4
+
+- Separate ingredient rows with green rules. Emphasize the batch input and place preparation on a new line.
+- Typing batches or target yield updates the other field and stock comparison in place. Decimal commas and periods work. Empty or invalid input disables sharing and PDF until corrected. This preview never saves a recipe or stock count.
+- UI only. No database migration. Run `node --test tests/v09*-*.mjs`. On a phone type 3 and then 30 without leaving the field. Check that the keyboard stays open and both totals change immediately.
 
 ## Changes in 0.9.3
 

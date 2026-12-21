@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.3</title>
+<title>Kitchen Stock Control — TEST v0.9.4</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -125,6 +125,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .photoStage img{max-width:100%;max-height:50vh;object-fit:contain}
 .photoBox [hidden]{display:none}
 .irow>*{min-width:0}
+#rItems .irow+.irow{border-top:2px solid #47936c;margin-top:12px;padding-top:14px}
+#rAdd{display:block;margin:10px 0 18px}
+.rcbox>label.wide{display:grid;gap:6px;font-weight:650}
+.rcbox textarea{font:inherit;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:10px}
+.rcScale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));gap:12px;padding:12px;background:var(--green2);border:1px solid #afd3bb;border-radius:14px;margin:0 0 12px}
+.rcScale label{display:grid;align-content:end;gap:5px;color:#204b36;font-weight:700;font-size:14px}
+.rcScale .batchLabel{font-size:17px;font-weight:800;color:#135137}
+.rcScale input{width:100%;font-size:17px;font-weight:650;border-color:#a7cdb7}
+.rcScale #rcN{border:2px solid var(--green)}
+.rcScale input:focus{outline:3px solid #236b4b33;outline-offset:1px}
+.rcScale input[aria-invalid=true]{border-color:var(--red)}
+#rcRows b{font-variant-numeric:tabular-nums}
 @media(max-width:580px){
  #productList .prow{grid-template-columns:auto minmax(0,1fr);row-gap:6px}
  #productList .prow>.actions{grid-column:2}
@@ -144,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.3 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.4 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -253,7 +265,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.3 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.4 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -908,22 +920,50 @@ const blocks=[{h:'Ingredientes',cols:[{t:'Ingrediente',w:270},{t:'Cantidad',w:11
 if(r.steps)blocks.push({text:['Preparacion:',...wrapTxt(r.steps)]});if(r.notes)blocks.push({text:wrapTxt(r.notes)});
 saveBlob(makePDF(r.name,'Receta prep · '+rnd(n)+' tanda'+(n!==1?'s':'')+(r.yq?' · '+rnd(r.yq*n)+' '+r.yu:''),blocks,'Kitchen Stock Control'),'receta-'+norm(r.name).replace(/[^a-z0-9]+/g,'-')+'.pdf')}
 function rcOpen(id,tn){
-const r=data.recipes.find(x=>x.id===id);if(!r)return;const m=$('modal'),n=tn||1,o=r.out&&prod(r.out);
+const r=data.recipes.find(x=>x.id===id);if(!r)return;const m=$('modal'),o=r.out&&prod(r.out);
+let n=tn||1;
+function ingredientRows(){
 const rows=r.items.map(i=>{const p=i.pid&&prod(i.pid),need=i.q*n;let s='';
 if(p){const av=availIn(p,i.u);if(av!==null)s=av>=need?`<span class="pos">✅ hay ${rnd(av)} ${esc(i.u)}</span>`:`<span class="neg">⚠️ falta ${rnd(need-av)} ${esc(i.u)} (hay ${rnd(av)})</span>`;
 else{const lv=lastVal(p.id);s=lv?`<span class="note">Stock: ${lv.v} ${esc(uOf(p))} · ${status(p,lv.v)}</span>`:'<span class="note">Sin stock registrado</span>'}}
 return `<tr><td>${p?'🔗 ':''}${esc(rcName(i))}${i.note?` <small class="note">(${esc(i.note)})</small>`:''}</td><td><b>${rnd(need)} ${esc(i.u)}</b></td><td>${s}</td></tr>`}).join('');
+return rows||'<tr><td colspan="3" class="empty">Sin ingredientes.</td></tr>';
+}
 m.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true"><h3>${esc(r.name)}</h3>${photoButton('recipe',r)}${o?`<p class="note">Produce: <b>${esc(o.name)}</b></p>`:''}
-<div class="toolbar"><label class="note">Tandas ×<input id="rcN" type="number" min="0.1" step="any" value="${rnd(n)}" style="width:90px"></label>${r.yq?`<label class="note">Producir (${esc(r.yu)})<input id="rcQ" type="number" min="0" step="any" value="${rnd(r.yq*n)}" style="width:100px"></label>`:''}</div>
-<div style="overflow:auto"><table><thead><tr><th>Ingrediente</th><th>Cantidad</th><th>Stock</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty">Sin ingredientes.</td></tr>'}</tbody></table></div>
+<div class="rcScale">
+<label class="batchLabel">Tandas ×<input id="rcN" inputmode="decimal" autocomplete="off" value="${rnd(n)}"></label>
+${r.yq?`<label>Producir (${esc(r.yu)})<input id="rcQ" inputmode="decimal" autocomplete="off" value="${rnd(r.yq*n)}"></label>`:''}
+</div>
+<div style="overflow:auto"><table><thead><tr><th>Ingrediente</th><th>Cantidad</th><th>Stock</th></tr></thead><tbody id="rcRows" aria-live="polite">${ingredientRows()}</tbody></table></div>
 ${r.steps?`<h4>Preparación</h4><div class="steps">${esc(r.steps).replace(/\n/g,'<br>')}</div>`:''}${r.notes?`<p class="note">${esc(r.notes)}</p>`:''}
 <div class="actions"><button class="btn secondary small" id="rcEd">Editar</button><button class="btn small" id="rcWa">📲 WhatsApp</button><button class="btn secondary small" id="rcPdf">📄 PDF</button><button class="btn secondary small" id="rcCl">Cerrar</button></div></div>`;
 m.classList.add('on');m.onclick=e=>{
   if(e.target.closest('[data-photo]'))openPhoto('recipe',id,()=>rcOpen(id,n));
   else if(e.target===m)m.classList.remove('on')
 };
-$('rcN').onchange=()=>rcOpen(id,Math.max(.01,Number($('rcN').value)||1));
-if($('rcQ'))$('rcQ').onchange=()=>rcOpen(id,Math.max(.01,(Number($('rcQ').value)||r.yq)/r.yq));
+const batches=$('rcN'),output=r.yq?$('rcQ'):null;
+function rescale(field){
+  // Keep the active input, caret and mobile keyboard in place.
+  const text=field.value.trim().replace(',','.');
+  const amount=/^(?:\d+\.?\d*|\.\d+)$/.test(text)?Number(text):NaN;
+  const next=field===batches?amount:amount/r.yq;
+  const other=field===batches?output:batches;
+  const valid=next>0&&Number.isFinite(next*100*Math.max(1,r.yq||0,...r.items.map(i=>i.q)));
+  field.setAttribute('aria-invalid',String(!valid&&text!==''));
+  if(other){
+    other.setAttribute('aria-invalid','false');
+    other.value=valid?String(rnd(field===batches?r.yq*next:next)):'';
+  }
+  $('rcPdf').disabled=$('rcWa').disabled=!valid;
+  if(!valid){
+    $('rcRows').innerHTML='<tr><td colspan="3" class="empty">Ingresá un número mayor que cero.</td></tr>';
+    return;
+  }
+  n=next;
+  $('rcRows').innerHTML=ingredientRows();
+}
+batches.oninput=()=>rescale(batches);
+if(output)output.oninput=()=>rescale(output);
 $('rcEd').onclick=()=>rcEdit(id);$('rcCl').onclick=()=>m.classList.remove('on');$('rcPdf').onclick=()=>rcPDF(r,n);
 $('rcWa').onclick=()=>window.open(`https://wa.me/${(data.settings.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(rcText(r,n))}`,'_blank')}
 function rcEdit(id){
@@ -974,7 +1014,7 @@ $('rcList').onclick=e=>{const c=e.target.closest('[data-rc]');if(c)rcOpen(c.data
 $('rcNew').onclick=()=>rcEdit();$('rcSearch').oninput=renderRecipes;
 $('rcClr').onclick=()=>{$('rcSearch').value='';renderRecipes();$('rcSearch').focus()};
 
-/* ===== v0.9.3 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.4 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1594,7 +1634,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.3 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.4 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

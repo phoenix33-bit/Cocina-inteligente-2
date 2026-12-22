@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.8</title>
+<title>Kitchen Stock Control — TEST v0.9.9</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -199,6 +199,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .buyBox .buyLine>span{min-width:0}
 .buyBox .buyLine>label{min-width:0}
 .buyBox input:focus,.buyBox select:focus{outline:3px solid #236b4b33;border-color:var(--green)}
+#analysis .toolbar>*{max-width:100%;min-height:42px;flex:1 1 145px}
+#analysis #anPdf{background:var(--green);color:white}
+#analysis #anPdf:disabled{opacity:.45}
+.anTable td{overflow-wrap:anywhere}
+.anTable small{display:block;color:#53675c}
+.anTable .spark{display:block;margin-top:6px}
+@media(max-width:680px){
+.anTable thead{display:none}
+.anTable table,.anTable tbody{display:block}
+.anTable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--green);padding:8px 0;gap:6px}
+.anTable td{display:block;border:0;padding:4px;font-size:15px}
+.anTable td:first-child{grid-column:1/-1;background:var(--green2);border-radius:8px;padding:9px}
+.anTable td:not(:first-child)::before{display:block;content:attr(data-col);font-size:12px;color:#53675c}
+}
 </style>
 </head>
 <body class="auth-locked">
@@ -210,7 +224,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.8 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.9 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -317,7 +331,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <section class="page" id="analysis">
 <h2>Análisis de stock</h2><p class="sub">Comparación diaria: último valor registrado por producto en cada fecha; las variaciones no son ventas confirmadas.</p>
-<div class="panel"><div class="toolbar"><select id="analysisPeriod"><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="365">Últimos 12 meses</option><option value="all">Todo el historial</option></select><select id="anA"></select><select id="anB"></select><button class="btn secondary" id="refreshAnalysis">Actualizar</button><button class="btn secondary" id="anPdf">📄 PDF</button></div><div id="analysisContent"></div></div>
+<div class="panel"><div class="toolbar"><select id="analysisPeriod" aria-label="Período"><option value="day">Un día</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="365">Últimos 365 días</option><option value="all">Todo el historial</option></select><select id="anA"></select><select id="anB"></select><select id="anCategory" aria-label="Categoría"></select><select id="anFilter" aria-label="Variación o estado"></select><button class="btn secondary" id="refreshAnalysis">Restablecer filtros</button><button class="btn secondary" id="anPdf">📄 PDF</button></div><div id="analysisContent"></div></div>
 </section>
 
 <section class="page" id="inbox">
@@ -332,7 +346,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.8 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.9 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -511,7 +525,8 @@ const res=await timedRequest(cloudClient.from('products').insert(item));if(epoch
 ['pName','pNote','pInit','pPack','pAlias'].forEach(i=>$(i).value='');$('pHint').textContent='';await refreshCloud();if(epoch===cloudEpoch)toast('Producto añadido: '+name+' · registra su stock en Stock diario');
 }catch(e){if(epoch===cloudEpoch)toast('No se pudo añadir el producto: '+e.message,6500)}finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI()}}};
 function series(id,upto,n=8){const by={};data.snapshots.forEach(s=>{if((!upto||s.date<=upto)&&s.values[id]!=null&&(!by[s.date]||s.savedAt>=by[s.date].t))by[s.date]={t:s.savedAt,v:s.values[id]}});return Object.keys(by).sort().slice(-n).map(d=>by[d].v)}
-function spark(id,upto){const v=series(id,upto);if(v.length<2)return '<span class="note">—</span>';const mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1,pts=v.map((x,i)=>`${(i/(v.length-1)*58+1).toFixed(1)},${(17-(x-mn)/r*15).toFixed(1)}`).join(' ');return `<svg class="spark" viewBox="0 0 60 18"><polyline points="${pts}" fill="none" stroke="${v[v.length-1]<v[0]?'#b33b3b':'#236b4b'}" stroke-width="1.6"/></svg>`}
+function spark(id,upto){return sparkValues(series(id,upto))}
+function sparkValues(v){if(v.length<2)return '<span class="note">—</span>';const mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1,pts=v.map((x,i)=>`${(i/(v.length-1)*58+1).toFixed(1)},${(17-(x-mn)/r*15).toFixed(1)}`).join(' ');return `<svg class="spark" viewBox="0 0 60 18"><polyline points="${pts}" fill="none" stroke="${v[v.length-1]<v[0]?'#b33b3b':'#236b4b'}" stroke-width="1.6"/></svg>`}
 const dfBadge=(df,p)=>df===null?'—':`<span class="${df<0?'neg':df>0?'pos':''}">${df>0?'▲ +':df<0?'▼ ':''}${rnd(df)} ${p.type==='percent'?'pp':esc(p.unit)}</span>`;
 function orderedCounts(){return [...data.snapshots].reverse().sort((a,b)=>b.date.localeCompare(a.date))}
 function countTime(s){return new Date(s.savedAt).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}
@@ -533,20 +548,103 @@ const ids=[...new Set([...Object.keys(s.values),...Object.keys(prev?.values||{})
 const rows=ids.map(id=>{const p=cloudAllProducts.find(x=>x.id===id)||{id,name:id,unit:'',type:'quantity',min:0},v=s.values[id],pv=prev?.values[id],df=v!=null&&pv!=null?Number(v)-Number(pv):null;return{p,v,pv,df}}).filter(x=>!only||x.df!==null&&x.df!==0);
 el.innerHTML='<h3>Conteo del '+esc(countLabel(s))+'</h3><p class="note">Cada registro es independiente. «—» significa que el producto no se registró en ese conteo.</p><div style="overflow:auto"><table><thead><tr><th>Producto</th><th>Stock</th><th>Anterior</th><th>Variación</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.p.name)+'</td><td>'+(x.v??'—')+' '+esc(uOf(x.p))+'</td><td>'+(x.pv??'—')+'</td><td>'+dfBadge(x.df,x.p)+'</td></tr>').join('')+'</tbody></table></div><p class="note">'+(prev?'Comparación con '+esc(countLabel(prev)):'No hay conteo anterior')+'. Las diferencias no son ventas confirmadas.</p>';
 }
-let anData=null;
+let anData=null,anCustom=false;
+function analysisDates(period,end=today()){
+  const dates=[...new Set(data.snapshots.map(s=>s.date))].sort();
+  if(period==='all'||period==='day')return dates;
+  const first=new Date(end+'T00:00:00Z');
+  first.setUTCDate(first.getUTCDate()-Number(period)+1);
+  const start=first.toISOString().slice(0,10);
+  return dates.filter(d=>d>=start&&d<=end);
+}
+function stockReport(da,db,category,filter){
+  const daily=da===db,dates=[...countIndex.keys()].filter(d=>d>=da&&d<=db).sort();
+  const rows=[];
+  for(const p of data.products){
+    if(category&&category!==p.cat)continue;
+    const get=d=>latestCount(d,p.id)?.values[p.id]??null;
+    const x=get(da),y=get(db),values=dates.map(get).filter(v=>v!=null);
+    if(!values.length)continue;
+    const d=daily||x==null||y==null?null:Number((y-x).toFixed(9));
+    const state=status(p,y),low=['Agotado','Stock bajo'].includes(state);
+    if(filter==='low'&&!low||filter==='down'&&!(d<0)||filter==='up'&&!(d>0))continue;
+    const val=n=>n==null?'Sin dato':n+' '+uOf(p);
+    const change=d==null?'Sin comparar':(d>0?'+':'')+d+' '+(p.type==='percent'?'pp':uOf(p));
+    rows.push({p,x,y,d,values,state,low,cells:daily?[p.name,val(y),val(p.min),state]:[p.name,val(x),val(y),change,state]});
+  }
+  rows.sort((a,b)=>Number(b.low)-Number(a.low)||a.p.name.localeCompare(b.p.name,'es'));
+  const low=rows.filter(r=>r.low).length,compared=rows.filter(r=>r.d!=null).length;
+  const counts=data.snapshots.filter(s=>s.date>=da&&s.date<=db).length;
+  return {da,db,daily,rows,low,compared,counts,category,filter,
+    title:daily?'Stock del '+fmt(db):fmt(da)+' al '+fmt(db),
+    headers:daily?['Producto','Stock','Mínimo','Estado']:['Producto','Inicial','Final','Variación','Estado final']};
+}
+const analysisFilters={all:'Todos',low:'En mínimo o menos',down:'Bajaron',up:'Subieron'};
 function renderAnalysis(){
-const days=$('analysisPeriod').value,all=[...new Set(data.snapshots.map(s=>s.date))].sort(),cut=new Date();if(days!=='all')cut.setDate(cut.getDate()-Number(days));
-const ds=all.filter(d=>days==='all'||new Date(d+'T00:00:00')>=cut);
-if(ds.length<2){anData=null;$('anA').innerHTML=$('anB').innerHTML='';$('analysisContent').innerHTML='<div class="empty">Necesitas al menos dos inventarios en el período para comparar variaciones.</div>';return}
-const oa=$('anA').value,ob=$('anB').value;
-$('anA').innerHTML=ds.map(d=>`<option value="${d}">Desde ${fmt(d)}</option>`).join('');$('anB').innerHTML=ds.map(d=>`<option value="${d}">Hasta ${fmt(d)}</option>`).join('');
-$('anA').value=ds.includes(oa)?oa:ds[0];$('anB').value=ds.includes(ob)?ob:ds[ds.length-1];
-let [da,db]=[$('anA').value,$('anB').value];if(da>db)[da,db]=[db,da];
-const a=activeSnap(da),b=activeSnap(db);
-const rows=data.products.map(p=>{const x=a.values[p.id],y=b.values[p.id];return{p,x,y,d:x!=null&&y!=null?Number(y)-Number(x):null}}).filter(r=>r.d!==null).sort((m,n)=>Math.abs(n.d)-Math.abs(m.d));
-anData={da,db,rows};
-const lect=r=>r.d<0&&status(r.p,r.y)!=='OK'?'<span class="pill low">Reponer</span>':r.d>0?'<span class="pill ok">Repuesto</span>':'';
-$('analysisContent').innerHTML=`<div class="cards"><div class="card kpi"><small>Inventarios</small><strong>${ds.length}</strong></div><div class="card kpi"><small>Desde</small><strong style="font-size:18px">${fmt(da)}</strong></div><div class="card kpi"><small>Hasta</small><strong style="font-size:18px">${fmt(db)}</strong></div><div class="card kpi"><small>Productos comparados</small><strong>${rows.length}</strong></div></div><h3>Variación entre ${fmt(da)} y ${fmt(db)}</h3><div style="overflow:auto"><table><thead><tr><th>Producto</th><th>Inicial</th><th>Final</th><th>Variación</th><th>Tendencia</th><th>Lectura</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.p.name)}</td><td>${r.x}</td><td>${r.y}</td><td>${dfBadge(r.d,r.p)}</td><td>${spark(r.p.id,db)}</td><td>${lect(r)}</td></tr>`).join('')}</tbody></table></div><p class="note">Esto mide la variación neta de existencias entre dos fechas. «Repuesto» indica que el stock subió (posible compra o producción). Para conocer consumo real hacen falta registros de compras/entradas y producción/mermas.</p>`;
+  const period=$('analysisPeriod').value,ds=analysisDates(period),a=$('anA'),b=$('anB');
+  const oldA=a.value,oldB=b.value,day=period==='day';
+  a.hidden=day;
+  a.innerHTML=ds.map(d=>'<option value="'+d+'">Desde '+fmt(d)+'</option>').join('');
+  b.innerHTML=ds.map(d=>'<option value="'+d+'">'+(day?'Día ':'Hasta ')+fmt(d)+'</option>').join('');
+  a.value=anCustom&&ds.includes(oldA)?oldA:ds[0]||'';
+  b.value=anCustom&&ds.includes(oldB)?oldB:ds.at(-1)||'';
+  if(day)a.value=b.value;
+  if(a.value>b.value)[a.value,b.value]=[b.value,a.value];
+  const cat=$('anCategory'),before=cat.value,categories=[...new Set(data.products.map(p=>p.cat))].sort();
+  cat.innerHTML='<option value="">Todas las categorías</option>'+categories.map(c=>'<option>'+esc(c)+'</option>').join('');
+  cat.value=categories.includes(before)?before:'';
+  const f=$('anFilter'),daily=a.value===b.value;
+  const options=Object.entries(analysisFilters).filter(([k])=>!daily||['all','low'].includes(k));
+  const filter=options.some(([k])=>k===f.value)?f.value:'all';
+  f.innerHTML=options.map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');f.value=filter;
+  const area=$('analysisContent');
+  anData=null;$('anPdf').disabled=true;
+  if(!ds.length){area.innerHTML='<div class="empty">Sin conteos en este período. Probá con Todo el historial.</div>';return}
+  const report=stockReport(a.value,b.value,cat.value,filter);
+  if(!report.rows.length){area.innerHTML='<div class="empty">Sin productos registrados para estos filtros.</div>';return}
+  anData=report;$('anPdf').disabled=false;
+  const {rows,headers,title,low,compared,counts}=report;
+  const kpis=[['Conteos del período',counts],['Productos visibles',rows.length],[daily?'Agotados':'Comparables',daily?rows.filter(r=>r.y===0).length:compared],['En mínimo o menos',low]];
+  area.innerHTML='<h3>'+title+'</h3><div class="cards">'+kpis.map(([k,v])=>'<div class="card kpi"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+
+    '</div><div class="anTable"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.cells.map((v,i)=>'<td data-col="'+headers[i]+'">'+(i===0?'<b>'+esc(v)+'</b><small>'+esc(r.p.cat)+'</small>'+(!daily?sparkValues(r.values):''):
+      i===headers.length-1?pill(r.state):!daily&&i===3?'<b class="'+(r.d<0?'neg':r.d>0?'pos':'')+'">'+esc(v)+'</b>':esc(v))+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table></div><p class="note">Productos activos con algún conteo en el período. El estado usa el mínimo actual. '+(daily?'':'La línea muestra los días registrados. Sin dato indica que faltó un conteo en esa fecha. La variación es final menos inicial. pp = puntos porcentuales.')+'</p>';
+}
+function analysisPDF(report){
+  const {pages,start,select,box,label,lines,ink,white,green,mint,faint,muted,gold}=sheetLayout();
+  const {daily,rows,headers,title,category,filter,counts,compared,low}=report;
+  const xs=daily?[45,250,350,445]:[45,209,292,373,467],widths=xs.map((x,i)=>(xs[i+1]||560)-x-10);
+  let y;
+  function page(){
+    start();box(0,0,595,46,ink);box(36,18,9,9,gold);
+    label('KITCHEN STOCK CONTROL',54,27,11,true,white);label('ANÁLISIS',501,27,11,true,white);
+    label(title,36,81,21,true);y=105;
+    for(const l of lines((category||'Todas las categorías').slice(0,200)+'   /   '+analysisFilters[filter],515,11,true)){label(l,36,y,11,true,green);y+=15}
+    label(counts+' conteos del período   /   '+rows.length+' productos   /   '+low+' en mínimo o menos'+(daily?'':'   /   '+compared+' comparables'),36,y+3,10,false,muted);
+    y+=17;box(36,y,523,27,green);headers.forEach((v,i)=>label(v,xs[i],y+18,10,true,white));y+=27;
+  }
+  page();
+  rows.forEach((r,index)=>{
+    const cols=r.cells.map((v,i)=>lines(v,widths[i],11,i===0||i===3));
+    const n=Math.max(...cols.map(c=>c.length));
+    if(y+n*15+14>770)page();
+    for(let offset=0;offset<n;){
+      if(y+29>770)page();
+      const take=Math.min(n-offset,Math.floor((770-y-14)/15)),height=take*15+14;
+      if(index%2===0)box(36,y,523,height,faint);
+      cols.forEach((c,i)=>c.slice(offset,offset+take).forEach((v,j)=>label(v,xs[i],y+18+j*15,11,i===0||i===3,
+        i===cols.length-1&&r.low?COL.Agotado:!daily&&i===3&&r.d!=null?(r.d<0?COL.Agotado:green):ink)));
+      offset+=take;y+=height;
+    }
+  });
+  pages.forEach((p,i)=>{
+    select(p);box(36,782,523,1,mint);
+    label(daily?'Último conteo por producto del día. Estado según el mínimo actual.':'Final menos inicial. Sin dato indica un conteo ausente. pp = puntos porcentuales.',36,798,10,false,muted);
+    label('Las variaciones de stock no indican ventas ni consumo confirmado.',36,818,10,false,muted);
+    label('Pág. '+(i+1)+' / '+pages.length,480,818,10,true,green);
+  });
+  return pdfDocument(pages);
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 /* ===== Comandos de voz (multi-idioma: ES + EN; NL y PAP se añaden como datos) ===== */
@@ -758,10 +856,11 @@ return makePDF(onlyLow?'Lista de reposicion':'Inventario de cocina','Fecha: '+fm
 function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast((n.endsWith('.json')?'Copia JSON generada · ':'PDF generado · ')+n)}
 const ctxDate=c=>{const d=c==='dash'?$('dashDate').value:c==='stock'?$('stockDate').value:null;return d&&activeSnap(d)?d:null};
 function doPDF(kind,ctx){flush();const d=ctxDate(ctx);if(!d)return toast('No hay inventario para exportar');const b=pdfInv(d,kind==='rep');if(b)saveBlob(b,(kind==='rep'?'reposicion-':'inventario-')+d+'.pdf')}
-$('anPdf').onclick=()=>{if(!anData)return toast('Necesitas dos inventarios para comparar');
-const cols=[{t:'Producto',w:210},{t:'Inicial',w:80},{t:'Final',w:80},{t:'Variacion',w:130}];
-saveBlob(makePDF('Comparacion de stock',`Desde ${fmt(anData.da)} hasta ${fmt(anData.db)}`,[{h:'Variacion por producto',cols,rows:anData.rows.map(r=>[r.p.name,r.x+' '+uOf(r.p),r.y+' '+uOf(r.p),{t:(r.d>0?'+':'')+rnd(r.d)+' '+(r.p.type==='percent'?'pp':r.p.unit),c:r.d<0?COL.Agotado:r.d>0?COL.OK:undefined,b:1}])},{text:['La variacion es neta entre dos fechas; no equivale por si sola al consumo real.']}],'Kitchen Stock Control'),`comparacion-${anData.da}_${anData.db}.pdf`)};
-
+$('anPdf').onclick=()=>{
+  if(!anData||!cloudReady||document.hidden)return;
+  if(remoteRefreshNeeded&&!confirm('Hay cambios en la nube. ¿Descargar los datos visibles sin actualizar?'))return;
+  saveBlob(analysisPDF(anData),'stock-'+anData.da+(anData.daily?'':'_'+anData.db)+'.pdf');
+};
 /* ===== WhatsApp ===== */
 function waMsg(d){const r=snapRows(d);if(!r)return null;const f=k=>r.rows.filter(x=>x.st===k).map(x=>`${x.p.name} (${x.v} ${uOf(x.p)})`),out=f('Agotado'),low=f('Stock bajo'),ok=r.rows.filter(x=>x.st==='OK').length,nr=r.rows.filter(x=>x.st==='Sin registrar').length;
 return `*Inventario de cocina · ${fmt(d)}*\n\n`+(out.length?`🔴 *Agotados (${out.length})*\n- ${out.join('\n- ')}\n\n`:'')+(low.length?`🟠 *Stock bajo (${low.length})*\n- ${low.join('\n- ')}\n\n`:'')+`✅ OK: ${ok}`+(nr?` · Sin registrar: ${nr}`:'')+staleMsg()}
@@ -1623,7 +1722,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.8 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.9 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -2129,7 +2228,7 @@ window.resetKitchenCloudSession=function(){
   for(const id of ['pName','newCat','stockSearch','waNum','pNote','pInit','pPack','pAlias','loginPassword',
       'newPassword','confirmNewPassword','accessName','accessEmail','recoveryEmail','loginEmail','vcmd'])$(id).value='';
   $('stockDate').value=$('dashDate').value=today();
-  acList=[];acI=-1;anData=null;data=load();cats.splice(0,cats.length);
+  acList=[];acI=-1;anData=null;anCustom=false;$('anFilter').value='all';data=load();cats.splice(0,cats.length);
   document.querySelector('main').inert=true;receipt('');renderCloudState();showTab('dashboard');
   cloudStatus('Nube: desconectada');
 }
@@ -2209,7 +2308,10 @@ $('productList').addEventListener('click',e=>{const edit=e.target.closest('[data
 /* ===== Eventos e inicio ===== */
 $('saveStock').onclick=saveStock;$('dashDate').onchange=renderDashboard;$('filterCategory').onchange=renderStock;$('stockDate').onchange=()=>{if(!cloudBusy&&!cloudPending&&!countLocked){renderStock();persistRecovery();updateDraftStatus()}};
 $('historyPick').onchange=historyDetail;$('historyCmp').onchange=historyDetail;$('onlyChanges').onchange=historyDetail;
-$('analysisPeriod').onchange=renderAnalysis;$('anA').onchange=renderAnalysis;$('anB').onchange=renderAnalysis;$('refreshAnalysis').onclick=renderAnalysis;
+$('analysisPeriod').onchange=()=>{anCustom=false;renderAnalysis()};
+$('anA').onchange=$('anB').onchange=()=>{anCustom=true;renderAnalysis()};
+$('anFilter').onchange=$('anCategory').onchange=renderAnalysis;
+$('refreshAnalysis').onclick=()=>{anCustom=false;$('anCategory').value='';$('anFilter').value='all';renderAnalysis()};
 $('goStock').onclick=()=>showTab('stock');
 $('fillDemo').onclick=null;
 $('exportData').onclick=async()=>{
@@ -2245,11 +2347,11 @@ $('importFile').disabled=true;document.querySelector('label[for="importFile"]').
 $('waNum').value=data.settings.wa||'';$('waNum').oninput=()=>{data.settings.wa=$('waNum').value;persist()};
 $('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
 $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDashboard();renderStock();renderProducts();renderHistory();renderAnalysis();micUI();staleCheck();renderInbox();renderDashboard();renderRecipes();syncClr();updProg();
-['inbox'].forEach(t=>{const el=document.querySelector('nav button[data-tab="'+t+'"]');el.disabled=true;el.title='Pendiente de integración'});$('micBtn').disabled=true;document.querySelectorAll('.fab').forEach(el=>el.style.display='none');$('checkFilter').disabled=true;$('anPdf').disabled=true;document.querySelector('main').inert=true;setBusyUI();
+['inbox'].forEach(t=>{const el=document.querySelector('nav button[data-tab="'+t+'"]');el.disabled=true;el.title='Pendiente de integración'});$('micBtn').disabled=true;document.querySelectorAll('.fab').forEach(el=>el.style.display='none');$('checkFilter').disabled=true;document.querySelector('main').inert=true;setBusyUI();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.8 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.9 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

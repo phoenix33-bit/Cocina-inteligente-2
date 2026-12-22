@@ -1,9 +1,15 @@
-# Kitchen Stock Control — v0.9.8 Test
+# Kitchen Stock Control — v0.9.9 Test
 
-Updated 2026-12-21. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
+Updated 2026-12-22. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=098
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=099
+
+## Changes in 0.9.9
+
+- Daily and date comparison reports use the last saved count per product per day. Rolling date windows include today, and all history supports manual date selection. A single selected date shows the daily sheet.
+- Active products with a count in the selected interval appear even if one endpoint is missing. Only compare known endpoints. Percentage differences are percentage points. The current minimum determines alerts.
+- PDF uses the same filtered rows as the screen. Validate the day and comparison views with partial counts and long names. UI only, no database migration.
 
 ## Changes in 0.9.8 · Bestelling
 

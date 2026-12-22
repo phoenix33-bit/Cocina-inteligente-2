@@ -1,9 +1,18 @@
-# Kitchen Stock Control — v0.9.9 Test
+# Kitchen Stock Control — v0.9.10 Test
 
 Updated 2026-12-22. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=099
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0910
+
+## Changes in 0.9.10 · Additive recovery
+
+- Migration `supabase/migrations/20261222211340_kitchen_v0910_restore_test.sql` is installed only on Kitchen Stock Control - Test. The admin can compare an inventory JSON file against Test, download a fresh safety copy and explicitly confirm before inserting missing records. The preview RPC only reads. The UI requires an online session without pending counts or stock drafts.
+- The file selector accepts trusted v3 local files and v3 TEST exports up to 12 MiB. New exports have a SHA-256 checksum to detect accidental edits. It does not authenticate the source. Older copies lack a checksum. File validation happens locally, then a normalized document is sent to the Test RPC. Keep private and production data out of Test. Do not commit backups.
+- Existing IDs retain their current values, even for archived entries, photos and newer orders. A snapshot collision with other quantities, ambiguous names, incompatible units, conflicting open orders and missing references block recovery. New historical counts can change the latest visible stock. Null and zero stay distinct. Legacy dates and save times produce stable IDs. Recovered products start a new edit revision. Photo versions and recipe edit stamps are generated on insert.
+- Only order histories are restored. No accounts, login data, delegations, approval history, personal preferences or grant/revoke events are applied. Commands are validated as history and never executed. No messages are sent.
+- A fresh preview is required after a change to the document, inventory or order history. Apply locks the affected Test tables for one transaction and fails quickly on contention. If the connection drops after confirmation, refresh and review the same file again. No automated retry.
+- Run `node --test tests/v09*-*.mjs` and run `tests/v0910-test.sql` as one transaction on Test with its final rollback. It uses synthetic records and needs an approved admin, an approved editor and a pending account. On mobile, export a fresh Test file and select that same file with **1 · Revisar copia JSON**. The preview should show zero additions if nothing changed. A historical file with real data should only be checked offline in isolation.
 
 ## Changes in 0.9.9
 

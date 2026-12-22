@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.9</title>
+<title>Kitchen Stock Control — TEST v0.9.10</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -213,6 +213,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .anTable td:first-child{grid-column:1/-1;background:var(--green2);border-radius:8px;padding:9px}
 .anTable td:not(:first-child)::before{display:block;content:attr(data-col);font-size:12px;color:#53675c}
 }
+#restoreBox[hidden],#restoreBox [hidden]{display:none!important}
+#restorePreview table{min-width:0;width:100%;table-layout:fixed}
+#restorePreview th,#restorePreview td{padding:9px 4px;white-space:normal;overflow-wrap:anywhere;font-size:14px;text-align:right}
+#restorePreview th:first-child{width:45%;text-align:left}
+#restorePreview td:nth-child(2),#restoreStatus{color:var(--green,#21684a);font-weight:700}
+#restoreBox .btn{white-space:normal}
 </style>
 </head>
 <body class="auth-locked">
@@ -224,7 +230,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="auth-card">
     <div class="auth-mark">🍋</div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.9 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.10 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -340,13 +346,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Ajustes de avisos</h3><div class="formgrid"><label>Avisar si un producto lleva N días sin controlarse<input id="staleN" type="number" min="1" max="60"></label><label>Avisos del sistema (navegador / teléfono)<select id="sysNotif"><option value="0">Desactivados</option><option value="1">Activados</option></select></label></div><p class="note">Los avisos del sistema aparecen solo mientras la app está abierta; los mensajes siempre quedan guardados en la bandeja.</p></div>
 </section>
 <section class="page" id="backup">
-<h2>Datos y copias de seguridad</h2><p class="sub">Entorno de pruebas: los productos y conteos se leen de Supabase Test. Exportación disponible; importación y restablecimiento bloqueados.</p>
-<div class="panel"><h3>Copia de seguridad</h3><p class="note">Incluye pedidos, productos, conteos, recetas y fotos de prueba, también los archivados. Guardá el archivo en un lugar privado.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button><label class="btn secondary" for="importFile" style="cursor:pointer">Importar copia JSON</label><input type="file" id="importFile" accept="application/json" hidden></div><div class="actions"><button class="btn danger" id="resetData">Restablecer datos de ejemplo</button></div></div>
+<h2>Copias de seguridad</h2><p class="sub">Solo administradores · Supabase Test</p>
+<div class="panel"><h3>Guardar una copia</h3><p class="note">Incluye productos, conteos, recetas, fotos y pedidos, también los archivados. Guardá el archivo en un lugar privado.</p><div class="actions"><button class="btn" id="exportData" hidden>Exportar copia JSON</button></div></div>
+<div id="restoreBox" class="panel" style="margin-top:14px" hidden>
+<h3>Recuperar datos faltantes</h3>
+<p class="note">Elegí un JSON de TEST o una copia local v3 de hasta 12 MB. La vista previa compara los datos con Supabase Test. Usá solo archivos de confianza y de prueba.</p>
+<p class="note">Se mantienen los datos existentes, las cuentas, los permisos y los ajustes.</p>
+<label class="btn secondary" for="importFile" style="cursor:pointer">1 · Revisar copia JSON</label>
+<input type="file" id="importFile" accept=".json,application/json" hidden disabled>
+<p role="status" class="note" id="restoreStatus"></p><div id="restorePreview"></div>
+<div id="restoreActions" class="actions" hidden>
+<button class="btn" id="restoreSafety" hidden>2 · Descargar copia actual</button>
+<button class="btn" id="restoreApply" hidden>3 · Recuperar en TEST</button>
+<button class="btn secondary" id="restoreCancel">Cancelar</button></div></div>
 <div class="panel" style="margin-top:14px"><h3>Atajos de voz aprendidos</h3><p class="note">Cuando una palabra puede ser varios productos (ej. «cesar») la app te pregunta cuál y lo recuerda. También puedes añadir alias de voz a cada producto al editarlo.</p><label class="note"><input type="checkbox" id="vLearn"> Recordar mis elecciones</label><div id="vmapList"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.9 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.10 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -1722,7 +1739,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.9 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.10 TEST · Tablas independientes · sin escritura JSON ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1990,6 +2007,8 @@ function setBusyUI(){
   $('saveStock').disabled=blocked||countLocked||(!cloudPending&&(
     !date||affected.size>0||!Object.values(stockDrafts[date]||{}).some(v=>v!=='')));
   $('rcNew').disabled=blocked;
+  for(const id of ['importFile','restoreSafety','restoreApply','restoreCancel'])
+    $(id).disabled=blocked||window.kitchenUserRole!=='admin';
   $('newCount').disabled=blocked||!!cloudPending;
   $('stockDate').disabled=blocked||countLocked||!!cloudPending;
   $('addProduct').disabled=$('addCat').disabled=blocked;
@@ -2173,6 +2192,8 @@ async function writeProductPatch(p,patch,label){
 function adminControls(allowed){
   $('usersNav').hidden=$('backupNav').hidden=$('exportData').hidden=!allowed;
   $('exportData').disabled=!allowed;
+  $('restoreBox').hidden=$('importFile').disabled=!allowed;
+  if(!allowed)restoreClear();
 }
 window.initializeKitchenCloud=async function(client,user){
   if(!client||!user||cloudInitFor===user.id)return;
@@ -2213,7 +2234,7 @@ window.initializeKitchenCloud=async function(client,user){
 };
 window.resetKitchenCloudSession=function(){
   document.body.classList.add('auth-locked');document.body.classList.remove('checking-access');
-  clearRecovery();++cloudEpoch;++checkSerial;buyReset();
+  clearRecovery();++cloudEpoch;++checkSerial;buyReset();restoreClear();
   clearTimeout(verifyTimer);clearTimeout(cloudSyncTimer);
   checkAgain=pollBusy=accessBusy=manualRefreshInProgress=remoteRefreshNeeded=realtimeSubscribed=false;
   lastRevision=null;lastVisibilityChangeAt=0;clearRemoteBanner();adminControls(false);
@@ -2314,36 +2335,250 @@ $('anFilter').onchange=$('anCategory').onchange=renderAnalysis;
 $('refreshAnalysis').onclick=()=>{anCustom=false;$('anCategory').value='';$('anFilter').value='all';renderAnalysis()};
 $('goStock').onclick=()=>showTab('stock');
 $('fillDemo').onclick=null;
+// v0.9.10 · Recover missing data only. Never hydrate the live app from untrusted JSON.
+const restoreLabels={cats:'Categorías',products:'Productos',snapshots:'Conteos',values:'Casillas de stock',
+  checks:'Revisiones',recipes:'Recetas',photos:'Fotos',orders:'Pedidos',events:'Movimientos de pedidos'};
+const restoreMax=12*1024*1024;
+let restorePlan=null;
+function backupCheck(ok,message='El archivo está incompleto o tiene datos inválidos.'){
+  if(!ok)throw Object.assign(Error(message),{backupError:true});
+}
+async function backupDigest(copy){
+  const bytes=new TextEncoder().encode(JSON.stringify(copy));
+  const sum=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function parseBackup(file){
+  backupCheck(file&&file.size>0&&file.size<=restoreMax&&/\.json$/i.test(file.name),'Elegí una copia .json de hasta 12 MB.');
+  let input;
+  try{input=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}
+  catch{backupCheck(false,'No se pudo leer el JSON. Revisá la descarga.')}
+  backupCheck(input&&typeof input==='object');
+  if('backupFormat' in input||'checksum' in input){
+    const {checksum,...source}=input;
+    backupCheck(input.backupFormat==='KSC-TEST-1'&&checksum===await backupDigest(source),
+      'La copia cambió desde la descarga o está dañada. Elegí el original.');
+  }
+  const doc=normalizeBackup(input);
+  for(const photo of doc.photos){
+    for(const value of [photo.thumb,photo.image]){
+      try{
+        const bytes=Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+        const image=await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}));
+        image.close();
+      }catch{backupCheck(false,'Una foto no se puede abrir. Elegí una copia completa.')}
+    }
+  }
+  return doc;
+}
+function normalizeBackup(b){
+  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const number=x=>Number.isFinite(x)&&x>=0;
+  const str=x=>typeof x==='string'&&!!x.trim();
+  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(x)&&!(x in Object.prototype)&&x!=='prototype';
+  const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+  const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+  const instant=x=>Number.isSafeInteger(x)&&x>0&&x<8640000000000000;
+  const unique=(rows,get,what)=>{
+    const keys=new Set(rows.map(get));
+    backupCheck(keys.size===rows.length,'Hay '+what+' duplicados en la copia.');return keys;
+  };
+  const legacy=record(b)&&!('environment' in b);
+  backupCheck(record(b)&&b.v===3&&(legacy||b.environment==='TEST'),'Formato incompatible. Usá una copia de TEST o la copia local v3.');
+  backupCheck(['cats','products','snapshots','recipes'].every(k=>Array.isArray(b[k]))&&record(b.checks));
+  if(legacy)backupCheck(!('revision' in b||'exportedAt' in b||'backupFormat' in b||'photos' in b||'bestelling' in b)
+    &&b.products.every(p=>record(p)&&!('revision' in p||'active' in p))
+    &&b.snapshots.every(s=>record(s)&&!('id' in s)),'No se reconoce esta copia local.');
+  else backupCheck(str(b.revision)&&Number.isFinite(Date.parse(b.exportedAt)));
+  if(b.backupFormat)backupCheck('photos' in b&&'bestelling' in b);
+  backupCheck(b.cats.every(str)&&b.products.every(p=>record(p)&&id(p.id)&&str(p.name)));
+  unique(b.cats,x=>x.trim().toLowerCase(),'nombres de categoría');
+  const ids=unique(b.products,p=>p.id,'productos');
+  const products=b.products.map(p=>{
+    backupCheck(b.cats.includes(p.cat)&&number(p.min)&&
+      (p.type==='percent'?p.unit==='%'&&p.min<=100&&(p.initial==null||p.initial<=100):p.type==='quantity'&&[...UNITS.map(v=>v[0]),'ml','g'].includes(p.unit))&&
+      (p.initial==null||number(p.initial))&&(p.packQty==null||(number(p.packQty)&&p.packQty>0&&PACKU.includes(p.packUnit)))&&
+      (p.packUnit==null||PACKU.includes(p.packUnit))&&[p.note,p.alias].every(x=>x==null||typeof x==='string')&&
+      (legacy||typeof p.active==='boolean')&&(legacy&&p.controlEvery==null||Number.isInteger(p.controlEvery)&&p.controlEvery>0&&p.controlEvery<=365),
+      'Revisá la categoría, unidad y cantidades de cada producto.');
+    return {id:p.id,name:p.name,cat:p.cat,type:p.type,unit:p.unit,min:p.min,initial:p.initial??null,packQty:p.packQty??null,
+      packUnit:p.packUnit??null,note:p.note??'',alias:p.alias??'',controlEvery:p.controlEvery??7,active:p.active??true};
+  });
+  unique(products.filter(p=>p.active),p=>p.name.trim().toLowerCase(),'nombres de producto');
+  const percentIds=new Set(products.filter(p=>p.type==='percent').map(p=>p.id));
+  const snapshots=b.snapshots.map(s=>{
+    backupCheck(record(s)&&date(s.date)&&instant(s.savedAt)&&(legacy||uuid(s.id))&&(s.createdBy==null||uuid(s.createdBy))
+      &&record(s.values)&&Object.keys(s.values).length&&Object.entries(s.values).every(([k,v])=>ids.has(k)&&(v===null||number(v)&&(!percentIds.has(k)||v<=100))),
+      'Hay un conteo con fecha, producto o cantidad inválida.');
+    return {id:legacy?null:s.id,date:s.date,savedAt:s.savedAt,createdBy:legacy?null:s.createdBy??null,values:s.values};
+  });
+  const counts=unique(snapshots,s=>legacy?s.date+'-'+s.savedAt:s.id,'conteos');
+  unique(snapshots,s=>s.date+'-'+s.savedAt+'-'+JSON.stringify(Object.entries(s.values).sort(([a],[b])=>a.localeCompare(b))),'conteos idénticos');
+  const checks=[];
+  for(const [day,list] of Object.entries(b.checks)){
+    backupCheck(date(day)&&record(list));
+    for(const [key,at] of Object.entries(list)){
+      backupCheck(ids.has(key)&&instant(at));checks.push({date:day,id:key,at});
+    }
+  }
+  const recipes=b.recipes;
+  backupCheck(recipes.every(r=>record(r)&&id(r.id)&&str(r.name)&&typeof r.archived==='boolean'&&
+    (r.out==null||ids.has(r.out))&&RU.includes(r.yu)&&(r.yq===null||number(r.yq)&&r.yq>0)&&
+    typeof r.steps==='string'&&typeof r.notes==='string'&&Array.isArray(r.items)&&r.items.every(i=>record(i)&&
+      str(i.n)&&(i.pid==null||ids.has(i.pid))&&number(i.q)&&i.q>0&&RU.includes(i.u)&&typeof i.note==='string')),
+    'Hay una receta incompleta o con productos desconocidos.');
+  const recipeIds=unique(recipes,r=>r.id,'identificadores de receta');
+  const photos='photos' in b?b.photos:[];
+  backupCheck(Array.isArray(photos)&&photos.every(f=>record(f)&&
+    (f.kind==='product'?ids.has(f.id):f.kind==='recipe'&&recipeIds.has(f.id))&&
+    [f.thumb,f.image].every(x=>typeof x==='string'&&x.startsWith('/9j/')&&x.length>=136&&x.length%4===0&&/^[A-Za-z0-9+/]+={0,2}$/.test(x))),
+    'Falta una imagen o su miniatura. Elegí una copia completa.');
+  unique(photos,f=>f.kind+':'+f.id,'destinos de foto');
+  const board='bestelling' in b?b.bestelling:{orders:[],events:[]};
+  backupCheck(record(board)&&Array.isArray(board.orders)&&Array.isArray(board.events));
+  const orders=board.orders;
+  backupCheck(orders.every(o=>record(o)&&uuid(o.id)&&ids.has(o.product)&&str(o.name)&&
+    (o.count_id===null||counts.has(o.count_id))&&number(o.qty)&&o.qty>0&&number(o.received)&&o.received<=o.qty&&
+    Number.isInteger(o.version)&&o.version>0&&buyUnits.includes(o.unit)&&Object.hasOwn(buyLabels,o.state)),
+    'Hay un pedido con producto, conteo o cantidad inválida.');
+  const orderIds=unique(orders,o=>o.id,'pedidos');
+  const events=board.events.filter(e=>!(record(e)&&e.order_id===null&&['grant','revoke'].includes(e.command?.action)));
+  backupCheck(events.every(e=>record(e)&&uuid(e.token)&&uuid(e.actor)&&orderIds.has(e.order_id)&&
+    e.command?.token===e.token&&['request','review','order','receive','cancel'].includes(e.command.action))&&
+    events.length===orders.reduce((n,o)=>n+o.version,0),'El historial de pedidos está incompleto.');
+  unique(events,e=>e.token,'movimientos de pedidos');
+  return {format:'KSC-TEST-1',legacy,cats:b.cats,products,snapshots,checks,recipes,photos,orders,events};
+}
+function restoreClear(message=''){
+  restorePlan=null;$('importFile').value='';$('restorePreview').replaceChildren();
+  $('restoreActions').hidden=$('restoreApply').hidden=$('restoreSafety').hidden=true;
+  $('restoreStatus').textContent=message;
+}
+function restoreSummary(doc,plan){
+  const totalValues=doc.snapshots.reduce((n,s)=>n+Object.keys(s.values).length,0);
+  const days=doc.snapshots.map(s=>s.date).sort();
+  let additions=0;
+  const rows=Object.entries(restoreLabels).map(([k,label])=>{
+    const total=k==='values'?totalValues:doc[k].length,added=plan.add[k];
+    backupCheck(Number.isInteger(added)&&added>=0&&added<=total);
+    additions+=added;
+    return '<tr><th scope="row">'+label+'</th><td>'+added+'</td><td>'+(total-added)+'</td></tr>';
+  }).join('');
+  $('restorePreview').innerHTML='<h3>'+(doc.legacy?'Copia local v3':'Copia de TEST')+'</h3>'+
+    (days.length?'<p class="note">Conteos del '+esc(days[0])+' al '+esc(days.at(-1))+'</p>':'')+
+    '<table><thead><tr><th>Datos</th><th>Agregar</th><th>Ya existen</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<p class="note">Se conservan las versiones actuales, incluso si la copia es distinta. Los conteos agregados pueden cambiar el stock visible.</p>';
+  return additions;
+}
+function restoreReady(){
+  return window.kitchenUserRole==='admin'&&cloudReady&&!cloudBusy&&!cloudLoading&&!cloudPending&&!buySaving&&
+    !hasDraft()&&!document.hidden&&navigator.onLine!==false;
+}
+function restoreSession(epoch){
+  return epoch===cloudEpoch&&window.kitchenUserRole==='admin'&&cloudReady&&!document.hidden;
+}
+async function restoreCall(p_doc,p_expected=null){
+  return requireAccess(await timedRequest(cloudClient.rpc('kitchen_v0910_restore',{p_doc,p_expected})));
+}
+async function restoreStep(step,file){
+  if(!restoreReady()){
+    if(step==='preview'&&!cloudBusy)restoreClear();
+    toast('Necesitás acceso de administrador, conexión y ningún borrador pendiente.',6000);return;
+  }
+  const epoch=cloudEpoch,current=restorePlan;
+  if(step!=='preview'&&(!current||step==='apply'&&!current.saved))return;
+  if(step==='apply'&&!confirm('¿Ya guardaste la copia de seguridad? Se agregarán solo los datos faltantes a TEST.'))return;
+  cloudBusy=true;setBusyUI();
+  if(step==='preview')restoreClear('Revisando la copia…');
+  else $('restoreStatus').textContent=step==='save'?'Preparando la copia actual…':'Recuperando en TEST…';
+  try{
+    if(step==='preview'){
+      const doc=await parseBackup(file);
+      if(!restoreSession(epoch))return;
+      const plan=await restoreCall(doc);
+      if(!restoreSession(epoch))return;
+      backupCheck(plan.key&&plan.stamp&&plan.applied===false);
+      const added=restoreSummary(doc,plan);
+      $('restoreStatus').textContent=added?'Vista previa lista. Todavía no se guardó nada.':'Todo ya existe. No hay datos para agregar.';
+      if(added){
+        restorePlan={doc,plan,saved:false};
+        $('restoreActions').hidden=$('restoreSafety').hidden=false;
+      }
+    }else if(step==='save'){
+      const fresh=await downloadBackup(epoch,true);
+      if(!restoreSession(epoch)||current!==restorePlan)return;
+      const check=await restoreCall(null);
+      if(!restoreSession(epoch)||current!==restorePlan)return;
+      if(current.plan.stamp!==check.stamp)throw {code:'KC110'};
+      saveBlob(fresh,'kitchen-test-antes-de-recuperar-'+today()+'.json');
+      current.saved=true;$('restoreSafety').hidden=true;$('restoreApply').hidden=false;
+      $('restoreStatus').textContent='Verificá la descarga en tu celular antes de confirmar.';
+    }else{
+      const result=await restoreCall(current.doc,current.plan.key);
+      if(epoch!==cloudEpoch)return;
+      backupCheck(result.applied===true);
+      restoreClear('Recuperación completada. Actualizando…');buyReset();
+      const ok=await refreshCloud();
+      if(epoch===cloudEpoch)$('restoreStatus').textContent=ok?'Recuperación completada. Se conservaron los registros existentes.':
+        'Se guardó la recuperación. Actualizá la vista al recuperar la conexión.';
+    }
+  }catch(e){
+    if(epoch!==cloudEpoch)return;
+    if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return}
+    const messages={KC110:'Hubo cambios. Volvé a revisar el archivo.',KC111:'Hay un producto o categoría incompatible. Revisá nombres y unidades.',
+      KC112:'Un conteo guardado tiene datos distintos. Se protegió el historial.',KC113:'Hay un conflicto entre pedidos. Revisá los pedidos abiertos.',
+      '55P03':'Alguien está guardando. Volvé a revisar el archivo.', '22023':'Datos inválidos o incompletos. Revisá el archivo.',
+      '23505':'Hay registros duplicados. Revisá el archivo.'};
+    restoreClear(e.backupError?e.message:messages[e.code]||(step==='apply'?
+      'No se pudo confirmar la recuperación. Actualizá y revisá el archivo otra vez antes de reintentar.':
+      'No se pudo verificar la copia. Revisá el archivo y la conexión. No se aplicaron cambios.'));
+  }finally{
+    if(epoch===cloudEpoch){
+      if(document.hidden)restoreClear('Volvé a revisar la copia al regresar.');
+      cloudBusy=false;setBusyUI();queueCheck();
+    }
+  }
+}
+$('importFile').onchange=()=>{const file=$('importFile').files?.[0];if(file)return restoreStep('preview',file)};
+$('restoreSafety').onclick=()=>restoreStep('save');
+$('restoreApply').onclick=()=>restoreStep('apply');
+$('restoreCancel').onclick=()=>{if(!cloudBusy)restoreClear('Recuperación cancelada.')};
+
+async function downloadBackup(epoch,safety=false){
+  for(let attempt=0;attempt<2;attempt++){
+    let snapshot;
+    try{snapshot=await readInventory(true)}
+    catch(e){if(epoch===cloudEpoch&&e.code==='KC093')continue;throw e}
+    const {payload,revision,asOf}=snapshot;
+    if(!restoreSession(epoch))throw Error('Sesión cambiada');
+    if(await getRevision()!==revision)continue;
+    if(!restoreSession(epoch))throw Error('Sesión cambiada');
+    const copy={v:3,...payload,environment:'TEST',exportedAt:asOf,revision,backupFormat:'KSC-TEST-1'};
+    if(safety)normalizeBackup(copy);
+    copy.checksum=await backupDigest(copy);
+    const blob=new Blob([JSON.stringify(copy)],{type:'application/json'});
+    if(safety)backupCheck(blob.size<=restoreMax,'La copia actual supera los 12 MB. Se bloqueó la recuperación.');
+    return blob;
+  }
+  backupCheck(false,'Hubo cambios durante la copia. Reintentá cuando terminen de guardar.');
+}
 $('exportData').onclick=async()=>{
   if(window.kitchenUserRole!=='admin')return;
-  if(!cloudReady||cloudBusy||cloudLoading||cloudPending)return toast('Espera a la conexión y confirma los envíos pendientes');
+  if(!cloudReady||cloudBusy||cloudLoading||cloudPending)return toast('Esperá a la conexión y confirmá los envíos pendientes');
   const epoch=cloudEpoch;
   cloudBusy=true;setBusyUI();$('exportData').disabled=true;
   try{
-    for(let attempt=0;attempt<2;attempt++){
-      let snapshot;
-      try{snapshot=await readInventory(true)}catch(e){
-        if(epoch!==cloudEpoch)return;
-        if(e.code==='KC093')continue;
-        throw e;
-      }
-      const {payload,revision,asOf}=snapshot;
-      if(epoch!==cloudEpoch)return;
-      const end=await getRevision();
-      if(epoch!==cloudEpoch||window.kitchenUserRole!=='admin'||document.hidden)return;
-      if(end!==revision)continue;
-      const copy={...data,...payload,environment:'TEST',exportedAt:asOf,revision};
-      saveBlob(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}),'kitchen-test-v09-'+today()+'.json');
-      return;
+    const blob=await downloadBackup(epoch);
+    if(restoreSession(epoch)){
+      saveBlob(blob,'kitchen-test-v09-'+today()+'.json');
+      if(blob.size>restoreMax)toast('Copia descargada. Supera el límite de recuperación de 12 MB.',7000);
     }
-    toast('Hubo cambios durante la copia. Reintenta cuando terminen de guardar.',7000);
   }catch(e){
     if(epoch!==cloudEpoch)return;
     if(e.accessDenied)window.kitchenAccessDenied?.(e.message);
-    else toast('No se pudo verificar la copia. Inténtalo de nuevo.',6500);
+    else toast(e.backupError?e.message:'No se pudo verificar la copia. Inténtalo de nuevo.',6500);
   }finally{if(epoch===cloudEpoch){cloudBusy=false;$('exportData').disabled=false;setBusyUI();queueCheck()}}
 };
-$('importFile').disabled=true;document.querySelector('label[for="importFile"]').style.display='none';$('resetData').disabled=true;$('resetData').textContent='Restablecimiento bloqueado';
 $('waNum').value=data.settings.wa||'';$('waNum').oninput=()=>{data.settings.wa=$('waNum').value;persist()};
 $('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
 $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDashboard();renderStock();renderProducts();renderHistory();renderAnalysis();micUI();staleCheck();renderInbox();renderDashboard();renderRecipes();syncClr();updProg();
@@ -2351,7 +2586,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.9 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.10 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

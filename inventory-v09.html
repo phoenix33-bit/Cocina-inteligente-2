@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — TEST v0.9.12</title>
+<title>Kitchen Stock Control — TEST v0.9.13</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -541,7 +541,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">TEST · v0.9.12</span></div>
+</svg><span class="testFlag">TEST · v0.9.13</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
@@ -551,6 +551,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
       <button class="auth-submit" id="loginButton" type="submit">Iniciar sesión</button>
     </form>
     <div class="auth-error" id="authError" role="alert"></div>
+    <button id="retryLogout" class="auth-link" type="button" hidden>Reintentar cierre de sesión</button>
     <div id="retryPanel" hidden><button class="auth-submit" id="retryLoad" type="button">Reintentar carga</button>
     <button class="auth-link" id="exitRetry" type="button">Usar otra cuenta</button></div>
     <div class="auth-login-section" id="authLoginActions" style="text-align:center"><button type="button" id="forgotPassword" class="auth-link">¿Olvidaste tu contraseña?</button><br><button type="button" id="requestAccess" class="auth-link">Solicitar acceso</button></div>
@@ -725,7 +726,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.12 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.13 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -911,7 +912,14 @@ renderStale();
 }
 /* ===== v0.2: utilidades ===== */
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const prod=id=>data.products.find(p=>p.id===id);
+let indexedProducts,productById;
+function prod(id){
+  if(indexedProducts!==data.products||productById.size!==data.products.length){
+    productById=new Map(data.products.map(p=>[p.id,p]));
+    indexedProducts=data.products;
+  }
+  return productById.get(id);
+}
 const uOf=p=>p.type==='percent'?'%':p.unit;
 const rnd=n=>Math.round(n*100)/100;
 const nowT=()=>new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -924,7 +932,29 @@ function flash(el){if(!el)return;el.scrollIntoView({block:'center',behavior:'smo
 
 /* ===== Stock: guardado automático ===== */
 let curDate=null,saveT=null,acI=-1,acList=[];
-const lastCtl=id=>{let d=null;data.snapshots.forEach(s=>{if(s.values[id]!=null&&(d===null||s.date>d))d=s.date});Object.keys(data.checks||{}).forEach(k=>{if(data.checks[k][id]&&(d===null||k>d))d=k});return d};
+// Snapshots and checks are replaced together on reads. Keep source references,
+// not copies of amounts, and ignore blanks without losing recorded zeroes.
+let stockIndex=null;
+function latestStock(){
+  const {snapshots,checks}=data;
+  if(stockIndex&&stockIndex.rows===snapshots&&stockIndex.size===snapshots.length&&stockIndex.checks===checks)return stockIndex;
+  const latest=new Map(),controlled=new Map();
+  for(const row of snapshots){
+    for(const id of Object.keys(row.values)){
+      if(row.values[id]==null)continue;
+      const prev=latest.get(id);
+      if(!prev||row.date>prev.date||(row.date===prev.date&&row.savedAt>=prev.savedAt)){
+        latest.set(id,row);controlled.set(id,row.date);
+      }
+    }
+  }
+  for(const [date,items] of Object.entries(checks||{})){
+    for(const id of Object.keys(items))if(items[id]&&date>(controlled.get(id)||''))controlled.set(id,date);
+  }
+  stockIndex={rows:snapshots,size:snapshots.length,checks,latest,controlled};
+  return stockIndex;
+}
+const lastCtl=id=>latestStock().controlled.get(id)??null;
 const daysSince=d=>Math.round((new Date(today()+'T00:00:00')-new Date(d+'T00:00:00'))/864e5);
 const staleDays=()=>Math.max(1,Number(data.settings.stale)||3);
 const dueDays=p=>Math.max(1,Number(p?.controlEvery)||7);
@@ -1596,7 +1626,10 @@ for(const area of ['stockItems','productList']){
 /* ===== Recetas prep ===== */
 const RU=['g','kg','ml','L','unid.'],DIM={g:['m',1],kg:['m',1000],ml:['v',1],L:['v',1000],'unid.':['c',1]};
 const conv=(q,a,b)=>{const x=DIM[a],y=DIM[b];return x&&y&&x[0]===y[0]?q*x[1]/y[1]:null};
-function lastVal(id){let b=null;data.snapshots.forEach(s=>{if(s.values[id]!=null&&(!b||s.date>b.date||(s.date===b.date&&s.savedAt>=b.savedAt)))b=s});return b?{v:Number(b.values[id]),date:b.date,source:b}:null}
+function lastVal(id){
+  const source=latestStock().latest.get(id);
+  return source?{v:Number(source.values[id]),date:source.date,source}:null;
+}
 function availIn(p,u,lv=lastVal(p.id)){
   if(!lv||p.type!=='quantity')return null;
   const direct=conv(lv.v,p.unit,u);
@@ -2252,7 +2285,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.12 TEST · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.13 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -2397,12 +2430,13 @@ function renderDraftReview(){
 let remoteRefreshNeeded=false,cloudSyncTimer=null,realtimeSubscribed=false;
 let manualRefreshInProgress=false,lastVisibilityChangeAt=0,lastRevision=null,pollBusy=false,accessBusy=false,draftStorageWarned=false;
 function recoveryKey(){return cloudUser?'kitchen-v09-draft:'+cloudUser.id:null}
+function currentDraft(){return {meta:draftMeta,drafts:stockDrafts,pending:cloudPending,date:$('stockDate').value,locked:countLocked,receipt:$('countReceipt').textContent}}
 function persistRecovery(){const key=recoveryKey();if(!key)return;try{
   if(!hasDraft()&&!cloudPending&&!countLocked){sessionStorage.removeItem(key);return}
-  sessionStorage.setItem(key,JSON.stringify({meta:draftMeta,drafts:stockDrafts,pending:cloudPending,date:$('stockDate').value,locked:countLocked,receipt:$('countReceipt').textContent}));
+  sessionStorage.setItem(key,JSON.stringify(currentDraft()));
 }catch{if(!draftStorageWarned){draftStorageWarned=true;toast('El navegador no puede conservar el borrador al recargar. No cierres esta pestaña.',6500)}}}
-function restoreRecovery(){const key=recoveryKey();if(!key)return;try{
-  const item=JSON.parse(sessionStorage.getItem(key)||'null');if(!item)return;
+function restoreRecovery(inMemory){const key=recoveryKey();if(!key)return;try{
+  const item=inMemory||JSON.parse(sessionStorage.getItem(key)||'null');if(!item)return;
   stockDrafts=Object.assign(Object.create(null),item.drafts||{});draftMeta=Object.assign(Object.create(null),item.meta||{});cloudPending=item.pending||null;
   if(cloudPending){$('stockDate').value=cloudPending.date}
   else if(item.date){$('stockDate').value=item.date}
@@ -2426,6 +2460,23 @@ function requireAccess(res){
   return res.data;
 }
 async function getRevision(){return requireAccess(await timedRequest(cloudClient.rpc('kitchen_v093_revision')))}
+async function checkedRole(client,user){
+  const res=await timedRequest(client.from('profiles').select('role,access_status').eq('id',user.id).single());
+  const profile=requireAccess(res);
+  if(profile.access_status!=='approved'||!['admin','editor'].includes(profile.role)){
+    const error=Error('Tu cuenta no tiene acceso aprobado. Contacta al administrador.');
+    error.accessDenied=true;throw error;
+  }
+  return profile.role;
+}
+async function reloadForRole(){
+  const client=cloudClient,user=cloudUser,draft=currentDraft();
+  persistRecovery();
+  window.resetKitchenCloudSession({keepRecovery:true});
+  $('signedInEmail').textContent=user.email||'';
+  await window.initializeKitchenCloud(client,user,draft);
+  if(cloudReady&&cloudUser===user)toast('Se actualizaron tus permisos. Revisá tu cuenta en el menú.',5000);
+}
 function protectScreen(){
   if(!cloudReady)return;
   document.body.classList.add('checking-access');
@@ -2443,8 +2494,14 @@ async function checkRemote(){
   const epoch=cloudEpoch,serial=++checkSerial;
   pollBusy=true;checkAgain=false;
   try{
-    const revision=await getRevision();
+    // Role changes do not change the inventory revision.
+    const [revision,role]=await Promise.all([getRevision(),checkedRole(cloudClient,cloudUser)]);
     if(epoch!==cloudEpoch||serial!==checkSerial||document.hidden)return;
+    if(role!==window.kitchenUserRole){
+      protectScreen();
+      if(cloudBusy||cloudLoading){checkAgain=true;return}
+      await reloadForRole();return;
+    }
     document.body.classList.remove('checking-access');
     if(revision!==lastRevision){if(!remoteRefreshNeeded)remoteChange()}
     else{
@@ -2633,6 +2690,7 @@ async function readInventory(backup=false){
 async function refreshCloud(){
   if(!cloudClient||cloudLoading)return false;
   const epoch=cloudEpoch;
+  if(pollBusy)checkAgain=true;
   ++checkSerial;cloudLoading=true;clearTimeout(cloudSyncTimer);setBusyUI();
   cloudStatus('Nube: cargando datos de pruebas…');
   try{
@@ -2770,7 +2828,7 @@ function adminControls(allowed){
   $('restoreBox').hidden=$('importFile').disabled=!allowed;
   if(!allowed)restoreClear();
 }
-window.initializeKitchenCloud=async function(client,user){
+window.initializeKitchenCloud=async function(client,user,draft){
   if(!client||!user||cloudInitFor===user.id)return;
   cloudClient=client;cloudUser=user;cloudInitFor=user.id;
   const epoch=++cloudEpoch;
@@ -2781,18 +2839,18 @@ window.initializeKitchenCloud=async function(client,user){
     window.kitchenAuthMessage('No se pudo cargar el inventario. Comprueba la conexión y reintenta.');
   };
   try{
-    const res=await timedRequest(client.from('profiles').select('role,access_status').eq('id',user.id).single());
+    const role=await checkedRole(client,user);
     if(epoch!==cloudEpoch)return;
-    if(res.error)throw res.error;
-    if(res.data?.access_status!=='approved'||!['admin','editor'].includes(res.data?.role)){
-      window.kitchenAccessDenied('Tu cuenta no tiene acceso aprobado. Contacta al administrador.');return;
-    }
-    window.kitchenUserRole=res.data.role;adminControls(res.data.role==='admin');restoreRecovery();
+    window.kitchenUserRole=role;adminControls(role==='admin');restoreRecovery(draft);
     if(!await refreshCloud()){fail();return}
     if(epoch!==cloudEpoch)return;
     window.kitchenLoaded();
     if(window.kitchenUserRole==='admin')loadAccessPanel();
-  }catch(e){fail();return}
+  }catch(e){
+    if(epoch===cloudEpoch&&e.accessDenied)window.kitchenAccessDenied(e.message);
+    else fail();
+    return;
+  }
   // Realtime is a hint. Compare the revision before displaying a warning,
   // including when a delayed notification refers to our own completed write.
   const changed=()=>{if(epoch===cloudEpoch)queueCheck()};
@@ -2807,9 +2865,10 @@ window.initializeKitchenCloud=async function(client,user){
     });
   }catch{cloudStatus('Nube: comprobación periódica activa')}
 };
-window.resetKitchenCloudSession=function(){
+window.resetKitchenCloudSession=function({keepRecovery=false}={}){
   document.body.classList.add('auth-locked');document.body.classList.remove('checking-access');
-  clearRecovery();++cloudEpoch;++checkSerial;buyReset();restoreClear();
+  if(!keepRecovery)clearRecovery();
+  ++cloudEpoch;++checkSerial;buyReset();restoreClear();
   clearTimeout(verifyTimer);clearTimeout(cloudSyncTimer);
   checkAgain=pollBusy=accessBusy=manualRefreshInProgress=remoteRefreshNeeded=realtimeSubscribed=false;
   lastRevision=null;lastVisibilityChangeAt=0;clearRemoteBanner();adminControls(false);
@@ -2818,6 +2877,7 @@ window.resetKitchenCloudSession=function(){
   cloudReady=cloudBusy=cloudLoading=countLocked=window.kitchenCloudReady=false;
   stockDrafts=Object.create(null);draftMeta=Object.create(null);
   cloudAllProducts=[];countIndex.clear();window.kitchenUserRole=null;
+  stockIndex=indexedProducts=productById=null;
   $('modal').classList.remove('on');$('modal').onclick=null;$('modal').inert=false;$('rcSearch').value='';$('productSearch').value='';toggleAddPanel(false);
   for(const id of ['modal','toasts','accessBadge','accessRequests','accessUsers','accessStatus','acBox','pHint',
       'draftReview','vAsk','vTxt','vOut','signedInEmail'])$(id).replaceChildren();
@@ -2843,7 +2903,7 @@ window.addEventListener('focus',()=>{
 });
 setInterval(checkRemote,30000);
 window.addEventListener('online',()=>{protectScreen();checkRemote()});window.addEventListener('offline',()=>{if(cloudClient)cloudStatus('Nube: sin Internet · borrador protegido en esta pestaña')});
-window.addEventListener('pagehide',persistRecovery);
+window.addEventListener('pagehide',()=>{++checkSerial;protectScreen();persistRecovery()});
 window.addEventListener('pageshow',e=>{if(e.persisted){protectScreen();checkRemote()}});
 $('checkAccess').onclick=checkRemote;
 $('exitCurtain').onclick=$('exitRetry').onclick=()=>$('logoutButton').click();
@@ -2881,7 +2941,11 @@ async function loadAccessPanel(){
    }).join(''):'<div class="empty">No hay solicitudes de acceso.</div>';
    $('accessUsers').innerHTML=users.map(u=>'<div class="access-row"><div><b>'+esc(u.display_name||u.email||'Usuario')+'</b>'+(u.display_name&&u.email&&u.display_name!==u.email?'<div>'+esc(u.email)+'</div>':'')+'<small class="note">'+esc(u.role==='admin'?'Administrador':'Editor')+' · '+esc(accountState[u.access_status]||u.access_status)+(u.confirmed?' · Correo confirmado':' · Correo sin confirmar')+'</small></div><div class="actions">'+(u.role==='admin'?'':u.access_status==='approved'?'<button class="btn danger small" data-access-action="suspended" data-access-id="'+esc(u.id)+'">Suspender</button>':'<button class="btn small" data-access-action="approved" data-access-id="'+esc(u.id)+'">'+(u.access_status==='suspended'?'Reactivar':'Aprobar cuenta existente')+'</button>')+'</div></div>').join('');
    $('accessStatus').textContent='Solicitudes actualizadas';
- }catch(e){if(epoch===cloudEpoch)$('accessStatus').textContent='No se pudieron cargar los usuarios. Actualiza la vista.'}
+ }catch(e){
+   if(epoch!==cloudEpoch)return;
+   $('accessRequests').replaceChildren();$('accessUsers').replaceChildren();setUserBadge(0);
+   $('accessStatus').textContent='No se pudieron cargar los usuarios. Actualiza la vista.';
+ }
  finally{if(epoch===cloudEpoch)accessBusy=false}
 }
 $('reloadAccess').onclick=loadAccessPanel;
@@ -3180,6 +3244,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   function showNotice(message){notice.textContent=message;notice.style.display='block';errorBox.style.display='none'}
   function clearMessages(){notice.style.display='none';errorBox.style.display='none'}
   function displayMode(mode){
+    $auth('retryLogout').hidden=true;
     $auth('retryPanel').hidden=mode!=='retry';form.hidden=mode!=='login';
     $auth('authLoginActions').hidden=mode!=='login';
     $auth('authRecoveryRequest').hidden=mode!=='request';
@@ -3190,12 +3255,44 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     clearMessages();
   }
   let authenticating=false,signingOut=false;
+  // A local sign-out can fail offline. Ignore any cached session until the
+  // operator explicitly signs in again. This marker never contains credentials.
+  const logoutKey='kitchen-v09-test:logout';
+  let lockedHere=false;
+  function lockSession(){
+    lockedHere=true;
+    try{localStorage.setItem(logoutKey,'1')}
+    catch{try{sessionStorage.setItem(logoutKey,'1')}catch{}}
+  }
+  function unlockSession(){
+    lockedHere=false;
+    try{localStorage.removeItem(logoutKey)}catch{}
+    try{sessionStorage.removeItem(logoutKey)}catch{}
+  }
+  function sessionLocked(){
+    if(lockedHere)return true;
+    try{if(localStorage.getItem(logoutKey))return true}catch{}
+    try{return !!sessionStorage.getItem(logoutKey)}catch{return false}
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key!==logoutKey)return;
+    if(!e.newValue){$auth('retryLogout').hidden=true;return}
+    ++authGeneration;lockedHere=true;passwordSetupMode=null;
+    window.resetKitchenCloudSession();displayMode('login');busyLogin(false);
+  });
   function busyLogin(busy){
     button.disabled=busy;button.textContent=busy?'Comprobando…':'Iniciar sesión';
     $auth('forgotPassword').disabled=$auth('requestAccess').disabled=busy;
+    $auth('retryLogout').disabled=busy;
+  }
+  function pendingLogout(prefix=''){
+    $auth('retryLogout').hidden=false;
+    showError(prefix+'El inventario está bloqueado en este navegador. Reintentá el cierre con Internet antes de compartir el dispositivo.');
   }
   function setSession(session){
     const generation=++authGeneration;
+    const blocked=session&&!passwordSetupMode&&sessionLocked();
+    if(blocked)session=null;
     if(!passwordSetupMode&&session&&cloudInitFor===session.user.id)return;
     document.body.classList.add('auth-locked');
     if(cloudUser&&cloudUser.id!==session?.user?.id)window.resetKitchenCloudSession();
@@ -3216,11 +3313,12 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
       busyLogin(false);$auth('loginPassword').value='';
       if(form.hidden||signingOut)displayMode('login');
       if(brokenLink)showError(linkHelp);
+      else if(blocked)pendingLogout();
       return;
     }
     busyLogin(true);displayMode('pending');showNotice('Verificando el acceso y cargando el inventario…');
     setTimeout(()=>{
-      if(generation===authGeneration&&!signingOut)window.initializeKitchenCloud(client,session.user);
+      if(generation===authGeneration&&!signingOut&&!sessionLocked())window.initializeKitchenCloud(client,session.user);
     },0);
   }
   if(!window.supabase?.createClient){
@@ -3245,9 +3343,10 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   };
   window.kitchenAccessDenied=async message=>{
     if(signingOut)return;
-    signingOut=true;++authGeneration;
+    signingOut=true;++authGeneration;lockSession();
     window.resetKitchenCloudSession();displayMode('login');busyLogin(true);showError(message);
-    try{await client.auth.signOut({scope:'local'})}catch{}
+    try{if((await client.auth.signOut({scope:'local'})).error)pendingLogout(message+' ')}
+    catch{pendingLogout(message+' ')}
     finally{signingOut=false;busyLogin(false)}
   };
   $auth('retryLoad').onclick=async()=>{
@@ -3265,11 +3364,14 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(button.disabled||authenticating||signingOut)return;
+    const generation=authGeneration;
     authenticating=true;busyLogin(true);clearMessages();
     const email=$auth('loginEmail').value.trim(),password=$auth('loginPassword').value;
     try{
       const {data,error}=await client.auth.signInWithPassword({email,password});
+      if(generation!==authGeneration)return;
       if(error||!data.session)throw error||Error();
+      unlockSession();
       setSession(data.session);
     }catch(error){
       busyLogin(false);
@@ -3306,25 +3408,30 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
       $auth('newPassword').value='';$auth('confirmNewPassword').value='';
       // Invitation and recovery both end with a fresh password-based login.
       const invited=passwordSetupMode==='invite';
-      const {error:logoutError}=await client.auth.signOut();
-      if(logoutError)throw logoutError;
+      lockSession();
+      let logoutConfirmed=false;
+      try{logoutConfirmed=!(await client.auth.signOut()).error}catch{}
       passwordSetupMode=null;
       if(location.hash||location.search)history.replaceState(null,'',location.pathname);
       displayMode('login');setSession(null);
+      if(!logoutConfirmed){pendingLogout('Contraseña guardada. ');return}
       showNotice(invited?'Cuenta activada. Ya puedes iniciar sesión con tu nueva contraseña.':
         'Contraseña actualizada. Ahora inicia sesión con tu contraseña nueva.');
     }catch(error){showError('No se pudo actualizar la contraseña: '+error.message)}
     finally{save.disabled=false;save.textContent='Guardar contraseña nueva'}
   });
-  $auth('logoutButton').addEventListener('click',async()=>{
-    if(signingOut||((hasDraft()||cloudPending)&&!confirm('Hay conteos sin confirmar. ¿Cerrar sesión y descartar todos los borradores de esta pestaña?')))return;
-    signingOut=true;++authGeneration;window.resetKitchenCloudSession();displayMode('login');busyLogin(true);
+  async function signOutHere(retry){
+    if(signingOut||authenticating||((hasDraft()||cloudPending)&&!confirm('Hay conteos sin confirmar. ¿Cerrar sesión y descartar todos los borradores de esta pestaña?')))return;
+    signingOut=true;++authGeneration;lockSession();window.resetKitchenCloudSession();displayMode('login');busyLogin(true);
     try{
       const {error}=await client.auth.signOut({scope:'local'});
       if(error)throw error;
-    }catch{showError('No se pudo confirmar el cierre de sesión. Reintenta con conexión antes de compartir el dispositivo.')}
+      if(retry)showNotice('Sesión cerrada en este navegador.');
+    }catch{pendingLogout()}
     finally{signingOut=false;busyLogin(false)}
-  });
+  }
+  $auth('logoutButton').addEventListener('click',()=>signOutHere(false));
+  $auth('retryLogout').onclick=()=>signOutHere(true);
   client.auth.onAuthStateChange((event,session)=>{
     if(signingOut||authenticating||event==='INITIAL_SESSION')return;
     if(event==='PASSWORD_RECOVERY')passwordSetupMode='recovery';

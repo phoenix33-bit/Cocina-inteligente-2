@@ -1,9 +1,16 @@
-# Kitchen Stock Control — v0.9.12 Test
+# Kitchen Stock Control — v0.9.13 Test
 
-Updated 2026-12-22. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
+Updated 2026-12-23. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0912
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0913
+
+## Changes in 0.9.13 · Session checks and inventory performance
+
+- On return to the app and on periodic checks, the client checks the approved role alongside the inventory revision. A change between approved roles clears old privileged views and reloads the inventory. Count drafts, conflict baselines and the pending submission ID follow the same user. Other open forms close. A failed user list refresh removes the old list. Database policies remain authoritative.
+- Signing out locks the app locally before contacting Auth. If the network fails, reconnect and use Reintentar cierre de sesión before sharing the device. A browser marker blocks automatic session restoration until explicit login. It contains no credentials. If browser storage is disabled, protection across reloads or tabs can be limited. A local lock alone cannot confirm server sign-out.
+- Stock looks up products and latest nonblank counts from in-memory indexes refreshed with inventory data. A saved zero counts. Backup contents, schema, access policies and write requests are unchanged.
+- Run `TZ=America/Curacao node --test tests/v09*-*.mjs`. The new cases in `tests/v0913-client.mjs` use isolated adapters. The v0.9.2, v0.9.3, v0.9.8 and v0.9.10 database checks passed in rolled-back Test transactions. Bestelling still needs a two-device check with real users.
 
 ## Changes in 0.9.12 · Stock drafts by date
 

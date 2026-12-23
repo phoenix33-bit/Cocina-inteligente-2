@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — TEST v0.9.13</title>
+<title>Kitchen Stock Control — TEST v0.9.14</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -541,7 +541,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">TEST · v0.9.13</span></div>
+</svg><span class="testFlag">TEST · v0.9.14</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
@@ -622,7 +622,13 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div id="buyContent"></div>
 <button id="buyTeam" class="btn secondary" hidden>Gestionar responsables</button>
 </section>
-<section class="page" id="users"><h2>Usuarios y solicitudes</h2><p class="sub">Solo el administrador puede conceder o suspender acceso. Las invitaciones requieren confirmación del correo.</p><div class="toolbar"><button class="btn secondary" id="reloadAccess">Actualizar solicitudes</button><span class="note" id="accessStatus" role="status"></span></div><div class="panel"><h3>Solicitudes de acceso</h3><div id="accessRequests"></div></div><div class="panel" style="margin-top:14px"><h3>Usuarios existentes</h3><div id="accessUsers"></div></div></section>
+<section class="page" id="users"><h2>Usuarios y solicitudes</h2><p class="sub">Solo el administrador puede conceder o suspender acceso. Las invitaciones requieren confirmación del correo.</p><div class="toolbar"><button class="btn secondary" id="reloadAccess">Actualizar solicitudes</button><span class="note" id="accessStatus" role="status"></span></div><div class="panel"><h3>Solicitudes de acceso</h3><div id="accessRequests"></div></div><div id="noticePanel" class="panel" style="margin-top:14px" hidden>
+<h3>Avisos por correo</h3>
+<p class="note">Cada solicitud nueva genera un aviso. La aprobación sigue a cargo del administrador.</p>
+<div class="actions"><button type="button" class="btn secondary" id="noticeCheck">Ver destino</button>
+<button type="button" class="btn" id="noticeTest" hidden disabled>Enviar prueba</button></div>
+<p class="note" id="noticeResult" role="status" style="overflow-wrap:anywhere"></p>
+</div><div class="panel" style="margin-top:14px"><h3>Usuarios existentes</h3><div id="accessUsers"></div></div></section>
 <section class="page active" id="dashboard">
 <div class="pageTitle"><h2>Resumen<span class="longTitle"> de cocina</span></h2><input type="date" id="dashDate" aria-label="Fecha del resumen"></div>
 <aside class="drafts" id="dashDrafts" hidden><h3>Conteos sin confirmar en esta pestaña</h3><div id="dashDraftRows"></div></aside>
@@ -726,7 +732,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.13 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.14 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -2285,7 +2291,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.13 TEST · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.14 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -2823,7 +2829,8 @@ async function writeProductPatch(p,patch,label){
 }
 function adminControls(allowed){
   $('usersNav').hidden=$('backupNav').hidden=$('exportData').hidden=!allowed;
-  if(!allowed)setUserBadge(0);
+  $('noticePanel').hidden=!allowed;
+  if(!allowed){setUserBadge(0);resetNotices()}
   $('exportData').disabled=!allowed;
   $('restoreBox').hidden=$('importFile').disabled=!allowed;
   if(!allowed)restoreClear();
@@ -2917,6 +2924,50 @@ const emailState={
   bounced:'Correo rechazado por el servidor',suppressed:'Envío bloqueado',canceled:'Envío cancelado',
   opened:'Aviso registrado como abierto',clicked:'Clic registrado',complained:'Marcado como spam'
 };
+// The server selects the recipient. A test never acts on an access request.
+let noticeRoute=null,noticeBusy=false;
+function resetNotices(){
+  noticeRoute=null;noticeBusy=false;
+  $('noticeCheck').disabled=false;$('noticeTest').hidden=true;$('noticeTest').disabled=true;
+  $('noticeResult').textContent='';
+}
+async function checkNotices(test=false){
+  if(!cloudReady||window.kitchenUserRole!=='admin'||noticeBusy)return;
+  if(test&&(!noticeRoute||!confirm('¿Enviar un correo de prueba a '+noticeRoute.destination+'? No se crearán solicitudes ni se concederá acceso.')))return;
+  const epoch=cloudEpoch;
+  noticeBusy=true;$('noticeTest').disabled=$('noticeCheck').disabled=true;
+  $('noticeResult').textContent=test?'Enviando prueba…':'Comprobando el destino…';
+  try{
+    const body=test?{action:'notification_test',expected:noticeRoute}:{action:'notification_config'};
+    const {data:info,error}=await cloudClient.functions.invoke('kitchen-v09-access',{body});
+    if(error){
+      let message='No se pudo confirmar la operación. Revisá la conexión.';
+      try{message=(await error.context.json()).error||message}catch{}
+      throw Error(message);
+    }
+    if(epoch!==cloudEpoch)return;
+    if(!info?.configured||!info.destination){
+      noticeRoute=null;
+      $('noticeResult').textContent='Falta completar la configuración del correo en Supabase Test.';
+    }else{
+      noticeRoute={channel:info.channel,destination:info.destination};
+      $('noticeResult').textContent=info.channel+' · '+info.destination+' · '+
+        (test?'Prueba aceptada. Revisá Recibidos y Spam para confirmar la entrega.':'Destino configurado. Podés enviar una prueba.');
+    }
+  }catch(error){
+    if(epoch!==cloudEpoch)return;
+    noticeRoute=null;
+    $('noticeResult').textContent=error.message||'No se pudo verificar el correo.';
+  }finally{
+    if(epoch===cloudEpoch){
+      noticeBusy=false;$('noticeCheck').disabled=false;
+      $('noticeTest').hidden=$('noticeTest').disabled=!noticeRoute;
+    }
+  }
+}
+$('noticeCheck').onclick=()=>checkNotices();
+$('noticeTest').onclick=()=>checkNotices(true);
+
 async function loadAccessPanel(){
  if(!cloudClient||window.kitchenUserRole!=='admin'||accessBusy)return;
  const epoch=cloudEpoch;accessBusy=true;

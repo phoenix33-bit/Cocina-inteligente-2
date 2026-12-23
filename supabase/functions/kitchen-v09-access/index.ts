@@ -20,33 +20,80 @@ const headers = {
 };
 function reply(body: object, status = 200) { return new Response(JSON.stringify(body), { status, headers }); }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-async function notifyAdmin(id: string) {
-  const apiKey = Deno.env.get("KITCHEN_NOTIFY_RESEND_KEY");
-  const to = Deno.env.get("KITCHEN_NOTIFY_TO");
-  const from = Deno.env.get("KITCHEN_NOTIFY_FROM");
-  let status = "not_configured";
-  if (apiKey && to && from) {
+// The notification mailbox is independent of Auth SMTP and account permissions.
+// Gmail is opt-in. Once selected, never forward a failed notice to a different inbox.
+const mailbox = (Deno.env.get("KITCHEN_NOTIFY_GMAIL") || "").trim().toLowerCase();
+const appPassword = (Deno.env.get("KITCHEN_NOTIFY_GMAIL_APP_PASSWORD") || "").replace(/\s/g, "");
+const gmail = !!(mailbox || appPassword);
+const recipient = gmail ? mailbox : (Deno.env.get("KITCHEN_NOTIFY_TO") || "").trim();
+const resendKey = Deno.env.get("KITCHEN_NOTIFY_RESEND_KEY");
+const sender = Deno.env.get("KITCHEN_NOTIFY_FROM");
+const configured = gmail
+  ? /^[a-z0-9.]+@gmail\.com$/.test(mailbox) && /^[a-zA-Z0-9]{16}$/.test(appPassword)
+  : !!(resendKey && sender && /^[^@\s,;<>]+@[^@\s,;<>]+$/.test(recipient));
+const route = {
+  configured, channel: gmail ? "Gmail" : "Resend",
+  destination: configured ? recipient.replace(/^([^@]{1,3})[^@]*@/, "$1…@") : "",
+};
+
+type Notice = { status: "not_configured" | "failed" | "sent"; provider?: string; problem?: string };
+async function sendNotice(requestId?: string): Promise<Notice> {
+  if (!configured) return { status: "not_configured" };
+  const subject = requestId ? "Kitchen Stock Control: nueva solicitud de acceso" : "Kitchen Stock Control TEST · Prueba de avisos";
+  const text = requestId
+    ? "Hay una solicitud de acceso pendiente. Entrá en Kitchen Stock Control y abrí Usuarios para revisarla. No se ha concedido acceso."
+    : "Tu correo recibe los avisos de Kitchen Stock Control TEST. Esta prueba no creó solicitudes ni modificó permisos.";
+  if (gmail) {
     try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [to], subject: "Kitchen Stock Control: nueva solicitud de acceso",
-          text: "Hay una solicitud de acceso pendiente. Entra en Kitchen Stock Control y abre Usuarios para revisarla. No se ha concedido acceso." }),
-        signal: AbortSignal.timeout(10000),
+      const { default: mailer } = await import("npm:nodemailer@10.6.11");
+      const transport = mailer.createTransport({
+        host: "smtp.gmail.com", port: 465, secure: true,
+        auth: { user: mailbox, pass: appPassword },
+        connectionTimeout: 7000, greetingTimeout: 7000, socketTimeout: 10000,
+        disableUrlAccess: true, disableFileAccess: true,
       });
-      if (res.ok) {
-        const message = await res.json().catch(() => null);
-        if (typeof message?.id === "string" && uuid.test(message.id)) {
-          const saved = await admin.rpc("kitchen_v091_delivery", {
-            p_id: id, p_provider_id: message.id, p_event: "sent",
-          });
-          if (!saved.error) return;
-        }
-        // Preserve acceptance even if tracking metadata was unavailable.
-        status = "sent";
-      } else status = "failed";
-    } catch { status = "failed"; }
+      try {
+        const result = await transport.sendMail({
+          from: { name: "Kitchen Stock Control TEST", address: mailbox },
+          to: mailbox, subject, text,
+        });
+        return { status: result.accepted?.length === 1 ? "sent" : "failed" };
+      } finally { transport.close(); }
+    } catch (error) {
+      const auth = (error as { code?: string })?.code === "EAUTH";
+      return { status: "failed", problem: auth
+        ? "Gmail rechazó el acceso. Revisá la cuenta y la contraseña de aplicación en Supabase Test."
+        : "No se pudo confirmar el envío por Gmail. Revisá el correo antes de reintentar." };
+    }
   }
-  await admin.rpc("kitchen_v09_email_status", { p_id: id, p_status: status });
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: {
+        Authorization: "Bearer " + resendKey, "Content-Type": "application/json",
+        "Idempotency-Key": requestId ? "access-" + requestId : "test-" + Math.floor(Date.now() / 60000),
+      },
+      body: JSON.stringify({ from: sender, to: [recipient], subject, text }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      return { status: "failed", problem: res.status === 403
+        ? "Resend rechazó el aviso. Revisá el remitente, el destino de prueba y el permiso de envío."
+        : "Resend no confirmó el envío. Revisá el panel de correos." };
+    }
+    const message = await res.json().catch(() => null);
+    return { status: "sent", provider: typeof message?.id === "string" && uuid.test(message.id) ? message.id : undefined };
+  } catch { return { status: "failed" }; }
+}
+
+async function notifyAdmin(id: string) {
+  const result = await sendNotice(id);
+  if (result.provider) {
+    const saved = await admin.rpc("kitchen_v091_delivery", {
+      p_id: id, p_provider_id: result.provider, p_event: "sent",
+    });
+    if (!saved.error) return;
+  }
+  await admin.rpc("kitchen_v09_email_status", { p_id: id, p_status: result.status });
 }
 // On-demand lookup. Only the provider ID previously stored by this server can be used.
 async function deliveryStatus(id: string, requests: { id: string; provider_id?: string }[]) {
@@ -88,11 +135,15 @@ Deno.serve(async (req) => {
       if (typeof input.name !== "string" || typeof input.email !== "string") return reply({ error: "Completa nombre y correo" }, 400);
       const { data, error } = await admin.rpc("kitchen_v09_submit", { p_name: input.name, p_email: input.email });
       if (error) return reply({ error: error.code === "54000" ? "Hay muchas solicitudes. Vuelve a intentarlo más tarde." : "No se pudo recibir la solicitud." }, error.code === "54000" ? 429 : 400);
-      if (data) await notifyAdmin(data);
+      if (data) {
+        // The request already exists. Keep its response opaque even on a tracking outage.
+        try { await notifyAdmin(data); } catch { console.warn("Notification status could not be recorded."); }
+      }
       // Same response for duplicates; do not disclose accounts or request existence.
       return reply({ ok: true });
     }
-    if (!["invite", "delivery"].includes(input.action) || typeof input.id !== "string" || !uuid.test(input.id)) return reply({ error: "Acción inválida" }, 400);
+    const noticeAction = input.action === "notification_config" || input.action === "notification_test";
+    if (!noticeAction && (!["invite", "delivery"].includes(input.action) || typeof input.id !== "string" || !uuid.test(input.id))) return reply({ error: "Acción inválida" }, 400);
     const token = req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
     if (!token || token.startsWith("sb_")) return reply({ error: "Inicia sesión como administrador" }, 401);
     const userClient = createClient(url, publishable, { ...options, global: { headers: { Authorization: "Bearer " + token } } });
@@ -101,6 +152,14 @@ Deno.serve(async (req) => {
     // Check role in the database before claiming a request or sending email.
     const check = await userClient.rpc("kitchen_v09_admin_list");
     if (check.error) return reply({ error: "Acceso exclusivo del administrador" }, 403);
+    if (input.action === "notification_config") return reply(route);
+    if (input.action === "notification_test") {
+      if (!configured || input.expected?.channel !== route.channel || input.expected?.destination !== route.destination)
+        return reply({ error: "Revisá el destino actual antes de enviar la prueba." }, 409);
+      const result = await sendNotice();
+      if (result.status !== "sent") return reply({ error: result.problem || "No se pudo confirmar el envío." }, 502);
+      return reply({ ...route, ok: true });
+    }
     if (input.action === "delivery") return await deliveryStatus(input.id, check.data.requests);
     // Never accept a browser-supplied redirect destination. Require the verified preview URL.
     if (!redirect || !redirect.startsWith("https://") || !redirect.endsWith("/inventory-v09.html"))

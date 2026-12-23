@@ -1,9 +1,17 @@
-# Kitchen Stock Control — v0.9.13 Test
+# Kitchen Stock Control — v0.9.14 Test
 
 Updated 2026-12-23. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0913
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0914
+
+## Changes in 0.9.14 · Access request email
+
+- In Más → Usuarios → Avisos por correo, Ver destino checks the configured provider and shows a masked address. It does not send mail. Enviar prueba requires confirmation, uses the server's configured address, and creates no accounts, requests or invitations. Only approved admins can run either operation. Configuration alone cannot confirm delivery. Verify the test message in the intended inbox.
+- Optional Gmail test route uses a dedicated Gmail mailbox as both sender and recipient. Set both `KITCHEN_NOTIFY_GMAIL` and `KITCHEN_NOTIFY_GMAIL_APP_PASSWORD` together in **Test → Edge Functions → Secrets**. Use a new Google app password dedicated to this function. Do not paste credentials into the app, repository, chat or logs. Keep Auth SMTP, admin roles and invitations separate.
+- With neither Gmail value set, the existing Resend route remains active. With either value set, a missing or invalid Gmail setting stops mail instead of sending to an unintended address. Remove both Gmail values to return to Resend and revoke the Google app password when retired. Supabase project administrators can manage secrets. Limit access to trusted personnel.
+- New requests notify once after insertion. Duplicate requests keep the same public response without another email. The message includes no employee data or approval links. SMTP acceptance does not establish inbox delivery. Existing Resend messages retain their tracking IDs. Failed delivery leaves requests available in Usuarios.
+- Run `TZ=America/Curacao node --test tests/v09*-*.mjs` for isolated tests. Manual acceptance requires a message received in the chosen mailbox, followed by a test access request with no approval. No database migration is required.
 
 ## Changes in 0.9.13 · Session checks and inventory performance
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — TEST v0.9.11</title>
+<title>Kitchen Stock Control — TEST v0.9.12</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -515,6 +515,17 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 }
 
 
+
+.drafts{margin:0 0 14px;border:1px solid #e9ce92;border-radius:15px;background:#fff8e7;padding:12px;color:#654209}
+.drafts h3{font-size:15px;margin:0 0 7px}
+.drafts>div{display:grid;gap:6px}
+.drafts button{min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:white;border-radius:10px;border:1px solid #eadab9;padding:9px 11px;text-align:left;color:var(--ink);font-size:14px;cursor:pointer}
+.drafts button strong{color:var(--green)}
+.drafts button:disabled{cursor:wait}
+#stockItems .stockEntry:focus-within{border-color:var(--green)}
+#stockItems .stockEntry input.bad{background:#fff0eb;color:var(--red)}
+#stockItems .stockResult .badQty{font-size:13px;color:var(--red);font-weight:650}
+#fixQuantity{font-size:14px}
 </style>
 </head>
 <body class="auth-locked">
@@ -530,7 +541,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">TEST · v0.9.11</span></div>
+</svg><span class="testFlag">TEST · v0.9.12</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
@@ -613,6 +624,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <section class="page" id="users"><h2>Usuarios y solicitudes</h2><p class="sub">Solo el administrador puede conceder o suspender acceso. Las invitaciones requieren confirmación del correo.</p><div class="toolbar"><button class="btn secondary" id="reloadAccess">Actualizar solicitudes</button><span class="note" id="accessStatus" role="status"></span></div><div class="panel"><h3>Solicitudes de acceso</h3><div id="accessRequests"></div></div><div class="panel" style="margin-top:14px"><h3>Usuarios existentes</h3><div id="accessUsers"></div></div></section>
 <section class="page active" id="dashboard">
 <div class="pageTitle"><h2>Resumen<span class="longTitle"> de cocina</span></h2><input type="date" id="dashDate" aria-label="Fecha del resumen"></div>
+<aside class="drafts" id="dashDrafts" hidden><h3>Conteos sin confirmar en esta pestaña</h3><div id="dashDraftRows"></div></aside>
 <div class="dayPanel">
  <div class="dayMain">
   <div><div class="eyebrow">Productos contados</div>
@@ -640,6 +652,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <section class="page" id="stock">
 <div class="pageTitle"><h2>Stock diario</h2><input type="date" id="stockDate" aria-label="Fecha del conteo"></div>
 <p class="sub">Ingresá solo lo que contaste. Cada guardado crea un registro independiente.</p>
+<aside class="drafts" id="stockDraftDates" hidden><h3>Borradores de otras fechas</h3><div id="stockDraftRows"></div></aside>
 <div class="stockTools">
  <div class="acwrap searchWrap"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><input id="stockSearch" placeholder="Buscar producto…" aria-label="Buscar en stock" autocomplete="off"><button class="clr" id="searchClr" type="button" aria-label="Borrar búsqueda">✕</button><div class="ac" id="acBox"></div></div>
  <select id="filterCategory" aria-label="Categoría de stock"><option value="all">Todas las categorías</option></select>
@@ -651,7 +664,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div id="stockItems"></div>
 <button id="fillDemo" hidden disabled>Cargar ejemplo</button>
 <div class="saveDock"><span class="note" id="saveState" aria-live="polite">Esperando conexión</span>
- <div><button class="btn secondary" id="newCount" disabled>Nuevo conteo</button><button class="btn" id="saveStock" disabled>Guardar conteo</button></div>
+ <div><button class="btn secondary" id="newCount" disabled>Nuevo conteo</button><button class="btn" id="fixQuantity" hidden>Revisar cantidad</button><button class="btn" id="saveStock" disabled>Guardar conteo</button></div>
 </div>
 </section>
 
@@ -712,7 +725,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.11 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.12 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -753,7 +766,10 @@ return d}
 function load(){return {v:3,products:[],snapshots:[],settings:{},cats:[],inbox:[],recipes:[],photos:[],checks:{}}}
 data=load();cats.splice(0,cats.length,...data.cats);
 const $=id=>document.getElementById(id);
-const today=()=>new Date().toLocaleDateString('en-CA');
+// Date inputs require a local YYYY-MM-DD even with different browser locales.
+function today(d=new Date()){
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
 const fmt=d=>{if(!d)return '—';let [y,m,day]=d.split('-');return `${day}/${m}/${y}`}
 function persist(){}
 function activeSnap(date){const ss=data.snapshots.filter(s=>s.date===date);if(!ss.length)return undefined;return {date,savedAt:ss[ss.length-1].savedAt,values:Object.assign({},...ss.map(s=>s.values))}}
@@ -836,8 +852,25 @@ function renderCoverage(s){
   $('dayArc').setAttribute('stroke-dasharray',rate+' 100');
   $('kDate').textContent=s?'Último conteo a las '+new Date(s.savedAt).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}):'Sin conteos en esta fecha';
 }
+function parseCountQuantity(p,raw){
+  const text=String(raw).replace(',','.');
+  if(!p||!/^(\d+|\d*\.\d+)$/.test(text))return null;
+  const n=Number(text);
+  if(!Number.isFinite(n)||n>Number.MAX_SAFE_INTEGER||(n===0&&/[1-9]/.test(text)))return null;
+  return p.type==='percent'&&n>100?null:n;
+}
+function amountLabel(p,value){
+  if(value==='')return '';
+  const n=parseCountQuantity(p,value);
+  if(n===null)return '<span class="badQty">'+(p.type==='percent'?'Ingresá de 0 a 100 %':'Revisá la cantidad')+'</span>';
+  return pill(status(p,n));
+}
+function invalidQuantity(date){
+  return Object.keys(stockDrafts[date]||{}).find(id=>!draftConflict(date,id)&&parseCountQuantity(prod(id),stockDrafts[date][id])===null);
+}
 function stockItem(p,date,vals,ck){
   const value=draftConflict(date,p.id)?'':(vals[p.id]??'');
+  const amountValue=parseCountQuantity(p,value),invalid=value!==''&&amountValue===null;
   const last=lastVal(p.id),lc=lastCtl(p.id),overdue=!lc||daysSince(lc)>=dueDays(p);
   const unit=esc(uOf(p)),name=esc(p.name),id=esc(p.id);
   const amount=last?esc(last.v)+' '+unit:'Sin conteo';
@@ -849,10 +882,10 @@ function stockItem(p,date,vals,ck){
     <div class="stockMeta"><small>Mínimo ${p.min} ${unit}${packTxt(p)}</small>
       <small class="${overdue?'stale':''}">${ctlTxt(lc)}</small>
       <small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small></div>
-    <div class="stockEntry"><input aria-label="${name}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''}
-      step="any" data-value="${id}" value="${esc(value)}" placeholder="${p.type==='percent'?'0–100':unit.length>4?'Cant.':'Cantidad'}">
+    <div class="stockEntry"><input aria-label="${name} (${unit})" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"
+      aria-invalid="${invalid}" class="${invalid?'bad':''}" data-value="${id}" value="${esc(value)}" placeholder="${p.type==='percent'?'0–100':unit.length>4?'Cant.':'Cantidad'}">
       <div class="unit">${unit}</div></div>
-    <div class="stockResult"><span data-pill>${value===''?'':pill(status(p,value))}</span><small data-tot>${totTxt(p,value)}</small></div>
+    <div class="stockResult"><span data-pill>${amountLabel(p,value)}</span><small data-tot>${totTxt(p,amountValue)}</small></div>
     <small class="stockLast">Último stock <b>${amount}</b>${when}</small>
   </div>`;
 }
@@ -923,7 +956,28 @@ function setStock(id,val){
   else{d[id]=String(val);meta[id]??=describeProduct(p,date)}
   persistRecovery();updateDraftStatus();
 }
-$('stockItems').addEventListener('input',e=>{const i=e.target;if(!i.dataset.value)return;const p=prod(i.dataset.value),v=i.value;i.classList.toggle('bad',v!==''&&(Number(v)<0||(p.type==='percent'&&Number(v)>100)));i.closest('.item').querySelector('[data-pill]').innerHTML=v===''?'':pill(status(p,v));const tt=i.closest('.item').querySelector('[data-tot]');if(tt)tt.textContent=totTxt(p,v);setStock(p.id,v)});
+$('stockItems').addEventListener('input',e=>{
+  const i=e.target;
+  if(!i.dataset.value)return;
+  const p=prod(i.dataset.value),v=i.value.replace(',','.'),row=i.closest('.item');
+  if(!p||!row)return;
+  const n=parseCountQuantity(p,v),bad=v!==''&&n===null;
+  i.classList.toggle('bad',bad);i.setAttribute('aria-invalid',String(bad));
+  row.querySelector('[data-pill]').innerHTML=amountLabel(p,v);
+  row.querySelector('[data-tot]').textContent=totTxt(p,n);
+  setStock(p.id,v);
+});
+$('stockItems').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||!e.target.dataset.value)return;
+  e.preventDefault();
+  if(e.target.classList.contains('bad'))return;
+  const fields=[...document.querySelectorAll('#stockItems input[data-value]')].filter(i=>!i.disabled);
+  const index=fields.indexOf(e.target);
+  if(index<0)return;
+  const next=fields[index+1];
+  if(!next){e.target.blur();return}
+  next.focus();next.select();next.scrollIntoView({block:'center'});
+});
 $('stockItems').addEventListener('click',e=>{if(e.target.closest('[data-newprod]'))newProd($('stockSearch').value);const ed=e.target.closest('[data-edit]');if(ed)editProduct(ed.dataset.edit);const kc=e.target.closest('[data-chk]');if(kc)toggleCheck(kc.dataset.chk);const rb=e.target.closest('[data-rc]');if(rb){showTab('recipes');rcOpen(rb.dataset.rc)}});
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 
@@ -2198,7 +2252,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.11 TEST · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.12 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -2227,8 +2281,8 @@ function conflicts(date){
   return Object.keys(stockDrafts[date]||{}).filter(id=>draftConflict(date,id));
 }
 function countDecision(row,p,was,raw,latest,resolve,previousInputs){
-  const id=p.id,unit=uOf(p),current=latest.values[id],value=Number(raw);
-  const valid=raw!==''&&Number.isFinite(value)&&value>=0&&(p.type!=='percent'||value<=100);
+  const id=p.id,unit=uOf(p),current=latest.values[id],value=parseCountQuantity(p,raw);
+  const valid=value!==null;
   const tag=(type,content,style='')=>{
     const el=document.createElement(type);el.textContent=content;el.className=style;return el;
   };
@@ -2251,9 +2305,8 @@ function countDecision(row,p,was,raw,latest,resolve,previousInputs){
   if(!sameCatalog)row.append(tag('p',was?'El producto cambió desde que anotaste «'+was.name+'». Revisa la cantidad.':'Borrador de una versión anterior. Confirma la unidad.','guide'));
   const actions=tag('div','','actions decision'),edit=tag('div','','actions');
   const input=document.createElement('input');
-  input.type='number';input.min='0';input.step='any';input.inputMode='decimal';
+  input.type='text';input.inputMode='decimal';input.autocomplete='off';
   input.placeholder='Cantidad en '+unit;input.setAttribute('aria-label',p.name+' en '+unit);
-  if(p.type==='percent')input.max='100';
   input.dataset.source=JSON.stringify([latest.date,id,p.revision,latest.id,raw]);
   const prior=previousInputs.get(input.dataset.source);
   input.value=prior?.value??(sameMeasure?raw:'');
@@ -2264,11 +2317,10 @@ function countDecision(row,p,was,raw,latest,resolve,previousInputs){
     input.dataset.editing='yes';input.focus();input.select();
   });
   const accept=button('Aplicar al borrador',()=>{
-    const v=input.valueAsNumber;
-    if(input.value===''||!Number.isFinite(v)||v<0||(p.type==='percent'&&v>100)){
+    if(parseCountQuantity(p,input.value)===null){
       input.focus();return toast('Introduce una cantidad válida en '+unit);
     }
-    resolve(input.value);
+    resolve(input.value.replace(',','.'));
   },true);
   edit.hidden=sameCatalog&&valid&&!prior?.editing;
   input.dataset.editing=edit.hidden?'no':'yes';
@@ -2324,16 +2376,15 @@ function renderDraftReview(){
     }
     if(p){
       const input=document.createElement('input'),accept=document.createElement('button');
-      input.type='number';input.min='0';input.step='any';input.inputMode='decimal';
+      input.type='text';input.inputMode='decimal';input.autocomplete='off';
       input.placeholder='Cantidad en '+uOf(p);input.setAttribute('aria-label',p.name+' en '+uOf(p));
       input.dataset.source=JSON.stringify([date,id,p.revision,raw]);
       if(previousInputs.has(input.dataset.source))input.value=previousInputs.get(input.dataset.source).value;
       else if(was&&was.unit===p.unit&&was.type===p.type)input.value=raw;
       accept.className='btn small';accept.textContent='Confirmar en '+uOf(p);
       accept.onclick=()=>{
-        if(!input.value||!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0||
-            (p.type==='percent'&&input.valueAsNumber>100)){input.focus();return toast('Introduce una cantidad válida en '+uOf(p))}
-        resolve(input.value);
+        if(parseCountQuantity(p,input.value)===null){input.focus();return toast('Introduce una cantidad válida en '+uOf(p))}
+        resolve(input.value.replace(',','.'));
       };
       actions.append(input,accept);
     }
@@ -2457,22 +2508,77 @@ function scheduleSafeRefresh(){
   },600);
 }
 function hasDraft(){return Object.values(stockDrafts).some(o=>Object.values(o).some(v=>v!==''))}
+function draftDates(){
+  return Object.keys(stockDrafts).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&
+    Object.values(stockDrafts[d]).some(v=>v!=='')).sort().reverse();
+}
+function renderDraftLinks(){
+  const current=$('stockDate').value,days=draftDates();
+  for(const [container,list,other] of [['dashDrafts','dashDraftRows',false],['stockDraftDates','stockDraftRows',true]]){
+    const rows=$(list);rows.replaceChildren();
+    const dates=days.filter(d=>!other||d!==current);
+    $(container).hidden=!dates.length;
+    for(const date of dates){
+      const pending=!!cloudPending&&cloudPending.date===date;
+      const n=Object.values(stockDrafts[date]).filter(v=>v!=='').length;
+      const button=document.createElement('button'),label=document.createElement('span'),action=document.createElement('strong');
+      label.textContent=fmt(date)+' · '+n+(n===1?' producto':' productos');
+      action.textContent=pending?'Ver envío pendiente':'Retomar';
+      button.type='button';button.dataset.day=date;button.append(label,action);
+      button.onclick=()=>openDraft(date);
+      rows.append(button);
+    }
+  }
+}
+function clearStockFilters(){
+  $('stockSearch').value='';$('filterCategory').value='all';$('checkFilter').value='all';
+  $('acBox').classList.remove('on');
+}
+function openDraft(date){
+  if(!cloudReady||cloudBusy||cloudLoading||!draftDates().includes(date))return;
+  if(cloudPending&&cloudPending.date!==date)return toast('Finalizá el envío pendiente primero.');
+  if(countLocked&&$('stockDate').value===date)return;
+  $('stockDate').value=date;
+  if($('stockDate').value!==date)return;
+  countLocked=false;receipt('');clearStockFilters();persistRecovery();showTab('stock');
+  if(conflicts(date).length)$('draftReview').scrollIntoView({block:'center'});
+  else if(!cloudPending){
+    const id=invalidQuantity(date)||Object.keys(stockDrafts[date])[0];
+    $('row-'+id)?.scrollIntoView({block:'center'});
+  }
+}
+$('fixQuantity').onclick=()=>{
+  if(!cloudReady||cloudBusy||cloudLoading||cloudPending||countLocked)return;
+  const id=invalidQuantity($('stockDate').value);
+  if(!id)return;
+  clearStockFilters();renderStock();
+  const input=$('row-'+id)?.querySelector('input[data-value]');
+  if(input){input.focus();input.select();input.scrollIntoView({block:'center'})}
+};
 function updateDraftStatus(){
   const date=$('stockDate').value,draft=stockDrafts[date]||{};
   const n=Object.values(draft).filter(v=>v!=='').length;
-  $('saveState').textContent=cloudBusy&&cloudPending?'Guardando conteo…':
+  renderDraftLinks();
+  const prefix=date?fmt(date)+' · ':'';
+  $('saveState').textContent=prefix+(cloudBusy&&cloudPending?'Guardando conteo…':
     cloudPending?'Envío pendiente de confirmación · reintenta el mismo conteo':
     countLocked?'Conteo guardado · pulsa Nuevo conteo':!date?'Elige la fecha del conteo':
     conflicts(date).length?'Revisa los productos que cambiaron':
-    n?n+(n===1?' cantidad en borrador':' cantidades en borrador')+' · sin guardar':'Ingresá las cantidades que contaste';
+    invalidQuantity(date)?'Corregí la cantidad antes de guardar':
+    n?n+(n===1?' cantidad sin guardar':' cantidades sin guardar'):'Ingresá las cantidades que contaste');
   renderDraftReview();setBusyUI();
 }
 function setBusyUI(){
   const blocked=!cloudReady||cloudBusy||cloudLoading,date=$('stockDate').value;
   const affected=new Set(conflicts(date));
-  $('saveStock').hidden=countLocked;
+  const invalid=!cloudPending&&!countLocked&&!affected.size&&invalidQuantity(date)!==undefined;
+  $('fixQuantity').hidden=!invalid;$('fixQuantity').disabled=blocked||!invalid;
+  $('saveStock').hidden=countLocked||invalid;
+  document.querySelectorAll('.drafts button').forEach(b=>{
+    b.disabled=blocked||!!(cloudPending&&cloudPending.date!==b.dataset.day);
+  });
   $('newCount').classList.toggle('secondary',!countLocked);
-  $('saveStock').disabled=blocked||countLocked||(!cloudPending&&(
+  $('saveStock').disabled=blocked||invalid||countLocked||(!cloudPending&&(
     !date||affected.size>0||!Object.values(stockDrafts[date]||{}).some(v=>v!=='')));
   $('rcNew').disabled=blocked;
   for(const id of ['importFile','restoreSafety','restoreApply','restoreCancel'])
@@ -2596,8 +2702,8 @@ async function saveCloudCount(){
     const values=Object.create(null),expected=Object.create(null);
     for(const [id,str] of Object.entries(stockDrafts[date]||{})){
       if(str==='')continue;
-      const p=prod(id),value=Number(str);
-      if(!p||!Number.isFinite(value)||value<0||(p.type==='percent'&&value>100))
+      const p=prod(id),value=parseCountQuantity(p,str);
+      if(value===null)
         return toast('Cantidad inválida para '+(p?.name||id),6000);
       values[id]=value;expected[id]=draftMeta[date][id];
     }
@@ -2722,7 +2828,7 @@ window.resetKitchenCloudSession=function(){
   document.querySelector('main').inert=true;receipt('');renderCloudState();showTab('dashboard');
   cloudStatus('Nube: desconectada');
 }
-$('newCount').onclick=()=>{if(!cloudReady||cloudBusy||cloudPending)return;const date=$('stockDate').value;if(Object.values(stockDrafts[date]||{}).some(v=>v!=='')&&!confirm('¿Descartar el borrador de este conteo?'))return;delete stockDrafts[date];delete draftMeta[date];countLocked=false;receipt('');persistRecovery();renderStock();updateDraftStatus()};
+$('newCount').onclick=()=>{if(!cloudReady||cloudBusy||cloudLoading||cloudPending)return;const date=$('stockDate').value;if(Object.values(stockDrafts[date]||{}).some(v=>v!=='')&&!confirm('¿Descartar el borrador del '+fmt(date)+'? Los demás días se conservan.'))return;delete stockDrafts[date];delete draftMeta[date];countLocked=false;receipt('');persistRecovery();renderStock();updateDraftStatus()};
 addEventListener('beforeunload',e=>{if(hasDraft()||cloudPending){e.preventDefault();e.returnValue='';}});
 // On mobile, resynchronize after returning to Chrome; otherwise keep edits untouched.
 document.addEventListener('visibilitychange',()=>{
@@ -3211,7 +3317,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     finally{save.disabled=false;save.textContent='Guardar contraseña nueva'}
   });
   $auth('logoutButton').addEventListener('click',async()=>{
-    if(signingOut||((hasDraft()||cloudPending)&&!confirm('Hay un conteo sin confirmar. ¿Cerrar sesión y descartar el borrador?')))return;
+    if(signingOut||((hasDraft()||cloudPending)&&!confirm('Hay conteos sin confirmar. ¿Cerrar sesión y descartar todos los borradores de esta pestaña?')))return;
     signingOut=true;++authGeneration;window.resetKitchenCloudSession();displayMode('login');busyLogin(true);
     try{
       const {error}=await client.auth.signOut({scope:'local'});

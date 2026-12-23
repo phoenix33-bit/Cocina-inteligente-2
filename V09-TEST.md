@@ -1,9 +1,15 @@
-# Kitchen Stock Control — v0.9.11 Test
+# Kitchen Stock Control — v0.9.12 Test
 
 Updated 2026-12-22. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0911
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0912
+
+## Changes in 0.9.12 · Stock drafts by date
+
+- Resumen lists unconfirmed counts from the current tab. Stock includes shortcuts to other draft days. Retomar clears search filters and returns to that exact date without saving. A pending submission must be resolved before switching drafts. Recovery still uses the same tab and account. Closing the tab can lose unsaved work.
+- The action bar shows the selected date, independent of Resumen. Quantities accept a decimal comma or point, without thousands separators. Invalid input remains editable and blocks the whole count even when filtered out. Revisar cantidad clears filters and focuses the first invalid row. Enter advances through available rows without submitting.
+- Run `node --test tests/v09*-*.mjs`. For a read-only mobile check, start with an empty Test draft, enter 1,5 and 0 on quantity rows, open Resumen and tap Retomar. Check the date and amounts, then clear only the test entries. No schema or RPC changes.
 
 ## Changes in 0.9.11 · Mobile navigation and stock overview
 

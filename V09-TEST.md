@@ -1,9 +1,16 @@
-# Kitchen Stock Control — v0.9.10 Test
+# Kitchen Stock Control — v0.9.11 Test
 
 Updated 2026-12-22. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0910
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0911
+
+## Changes in 0.9.11 · Mobile navigation and stock overview
+
+- The header shows the Test flag, sync state and date. Open the account icon for the signed-in address, role and sign-out. On screens up to 840 CSS pixels wide, the bottom bar keeps Resumen, Stock, Bestelling and Recetas visible. Más opens Productos, Historial and Análisis, plus Copias de seguridad and Usuarios for admins. Pending access requests are also counted on Más for admins.
+- Resumen and Stock each use their own selected date. Progress counts active products with a saved quantity on that date, once per product. Zero counts, empty fields and unsaved drafts do not. The two alert totals use the last recorded quantity per product on the selected date. The latest stock on each entry card can come from a different date.
+- Stock keeps save actions near the bottom during scrolling on tall screens. A confirmed count stays locked until Nuevo conteo. Productos filters names, aliases and categories without accents. Agregar reveals its form. No schema, permissions or cloud write format changes.
+- Run `node --test tests/v09*-*.mjs` locally. On a phone, check that Más opens without sideways scrolling, that an admin can reach Copias de seguridad, and that the account menu closes on navigation. Check the numeric keyboard, date input, and visibility of the last stock row with a Test account.
 
 ## Changes in 0.9.10 · Additive recovery
 

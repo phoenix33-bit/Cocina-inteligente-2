@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#17221d">
-<title>Kitchen Stock Control — TEST v0.9.10</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#113c32">
+<title>Kitchen Stock Control — TEST v0.9.11</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -219,6 +219,302 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #restorePreview th:first-child{width:45%;text-align:left}
 #restorePreview td:nth-child(2),#restoreStatus{color:var(--green,#21684a);font-weight:700}
 #restoreBox .btn{white-space:normal}
+/* v0.9.11 · One responsive layout, shared by the private Test views. */
+:root{
+ --bg:#f5f7f4;--green:#11664e;--green2:#e4f3eb;--forest:#113c32;--ink:#142e26;
+ --muted:#52665f;--line:#dae5de;--shadow:0 2px 5px #18392c06;
+ --amber:#875007;--amberbg:#fff3d8;--red:#a92e28;--redbg:#ffebe7;
+ --safe:env(safe-area-inset-bottom,0px);--navSpace:0px;
+}
+html{scroll-padding-bottom:calc(var(--navSpace) + 16px);-webkit-text-size-adjust:100%}
+body{font-size:15px;line-height:1.45}
+.uiIcon{display:inline-block;width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0;pointer-events:none}
+.ksMark{width:37px;height:37px;display:block;flex-shrink:0}
+button,summary,label[for]{touch-action:manipulation;-webkit-tap-highlight-color:#12654820}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #379877;outline-offset:3px}
+input:focus,select:focus,textarea:focus{outline:3px solid #17664425;outline-offset:0;border-color:var(--green)}
+input,select,textarea{color:var(--ink);border-color:#ccd9d1;max-width:100%;min-width:0}
+input:not([type=checkbox]),select{min-height:44px}
+button:active:not(:disabled),summary:active{filter:brightness(.93)}
+.btn,.auth-link,.auth-submit{min-height:44px;font-weight:650}
+.btn{font-size:14px;line-height:1.27;display:inline-flex;justify-content:center;align-items:center;gap:6px}
+.btn .uiIcon{width:18px;height:18px;stroke-width:2.2}
+.btn.secondary{background:#e7f0ea;color:#214c3b}
+.btn.small,.buyGrid .btn,.buyBox .btn,#orders .btn{font-size:14px;min-height:44px}
+.btn:disabled{opacity:1;background:#e6ebe7;color:#697970}
+.btn:disabled.danger{opacity:.55}
+h2{font-size:24px;letter-spacing:-.65px;line-height:1.23;margin:0 0 8px}
+h3,.panel h3{font-size:17px;line-height:1.35;letter-spacing:-.25px}
+.sub,.note{font-size:14px}
+.pill{font-size:12px;line-height:1.3;white-space:nowrap;padding:5px 10px}
+.empty{font-size:14px;color:var(--muted);padding:18px 10px}
+.panel{border-radius:16px;padding:18px;min-width:0}
+.panel>*{min-width:0}
+.toolbar input,.toolbar select,.toolbar label,.formgrid label{min-width:0}
+.formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.formgrid label,#history .pick{font-size:14px;color:#3e554b;font-weight:600;align-content:end}
+.formgrid input,.formgrid select{font-weight:400;font-size:15px;width:100%}
+.formgrid .wide{min-width:0}
+.pageTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.pageTitle h2{margin:0}
+.pageTitle input[type=date]{width:160px;color:var(--forest);font-size:14px;font-weight:600;padding:7px 9px;min-height:44px;max-width:100%;font-variant-numeric:tabular-nums}
+main{padding:18px 20px 36px;max-width:1120px}
+footer{font-size:12px;margin-top:24px;color:#607168}
+.layout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:start}
+.page,.mbox,.auth-card{overflow-wrap:anywhere}
+.mbox{min-width:0;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.mbox>.actions{margin-top:16px}
+.auth-screen{background:radial-gradient(ellipse at top left,#e1f1e6,#f4f7f1 58%),#f4f7f1;min-height:100svh}
+.auth-card{border-color:var(--line);box-shadow:0 12px 48px #153d2c10;border-radius:22px}
+.auth-mark{background:none;width:auto;height:auto;display:flex;justify-content:space-between;margin-bottom:22px}
+.auth-mark .ksMark{width:50px;height:50px}
+.auth-card h1{font-size:26px;letter-spacing:-.9px;color:var(--forest)}
+.auth-card .auth-sub{margin:0 0 18px;color:var(--muted)}
+.auth-card .testFlag{color:#5e480c;background:#fff2c6;padding:6px 10px}
+.auth-field{font-size:14px;color:#354c42}
+.auth-field input{font-weight:400;border-color:#ccdbd1;background:#fff;color:var(--ink)}
+.auth-field input:focus{outline-color:#15674924;border-color:var(--green)}
+.auth-submit{background:var(--green);color:white;font-size:16px}
+.auth-link{color:var(--green);font-size:14px}
+.auth-foot{color:var(--muted);font-size:12px}
+.testNote{color:#76500d;background:#fff6de;padding:10px 12px;border-radius:10px;font-size:13px}
+.appHead{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;
+ padding:calc(12px + env(safe-area-inset-top,0px)) max(20px,calc((100% - 1080px)/2)) 12px;
+ background:var(--forest);
+}
+.brand{min-width:0;gap:0}
+.brand h1{margin:0 9px}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:-.45px;line-height:1.15}
+.testFlag{display:inline-block;border-radius:6px;background:#f8d2701a;border:1px solid #ffd97d5c;color:#ffe292;font-size:10px;letter-spacing:.65px;font-weight:750;padding:3px 7px;white-space:nowrap}
+#account{position:relative}
+#account summary{display:flex;list-style:none;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:1px solid #ffffff45;border-radius:12px;height:44px;min-width:52px;background:#ffffff0d}
+#account summary::-webkit-details-marker{display:none}
+#account summary .uiIcon+svg{width:14px;height:14px}
+#account[open] summary{background:#ffffff24}
+.accountMenu{position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:4px;z-index:81;color:var(--ink);background:white;box-shadow:0 10px 36px #0b231f33;border:1px solid var(--line);padding:16px;width:min(290px,90vw);border-radius:16px;overflow-wrap:anywhere}
+#accountRole{font-size:13px;color:var(--muted)}
+#logoutButton,#cloudReload{min-height:44px;font-size:14px;font-weight:650;cursor:pointer;border:0;border-radius:10px}
+#logoutButton{background:var(--green2);color:var(--forest);margin-top:10px}
+#cloudReload{background:#ffecb3;color:#523a08;padding:6px 10px}
+.syncLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.syncLine .date{margin-left:auto;color:#d6e5df;font-size:13px;white-space:nowrap}
+#cloudStatus{display:inline-flex;align-items:center;gap:0;font-size:13px;line-height:1.3;color:#e0eee7;overflow-wrap:anywhere}
+#cloudStatus::before{content:"";margin-right:7px;width:8px;height:8px;border-radius:50%;background:#ffcf72;flex:none}
+#cloudStatus[data-state=ready]::before{background:#75dfa5}
+#cloudStatus[data-state=offline]{color:#ffdfa0;font-weight:600}
+#cloudStatus[data-state=offline]::before{background:#ff9c7a}
+#cloudStatus[data-state=offline]~.date{display:none}
+#kitchenNav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;overflow:visible;padding:0 0 18px}
+#moreLinks{display:contents}
+#kitchenNav button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;min-height:44px;padding:9px 11px;font-size:14px;line-height:1.25;white-space:normal;color:#466056;background:transparent;font-weight:650;position:relative}
+#kitchenNav button.active{background:var(--green2);color:var(--green)}
+#kitchenNav .moreTitle,#kitchenNav #moreToggle,.moreWord{display:none}
+#accessBadge:not(:empty),.pendingDot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;background:#b82d32;color:white;font-size:11px;font-weight:700;border-radius:12px}
+#accessBadge:empty{display:none}
+.pendingDot{position:absolute;top:2px;left:54%;box-shadow:0 0 0 2px white}
+@media(hover:hover){#kitchenNav button:hover,.rcard:hover,.btn.secondary:not(:disabled):hover{background:#e5efe8;color:var(--green)}}
+.dayPanel{display:grid;grid-template-columns:1.15fr 1fr auto;align-items:center;gap:22px;background:white;padding:20px;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:14px}
+.dayMain,.dayFlags>div,.summaryRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dayMain .eyebrow{font-size:15px;font-weight:650;color:#344c43}
+.daySum{font-size:17px;color:var(--muted);line-height:1.2;font-variant-numeric:tabular-nums;margin:4px 0}
+.daySum strong{color:var(--forest);font-size:34px;letter-spacing:-1px}
+.daySum b{color:var(--ink)}
+#kDate{font-size:13px}
+.dayDial{width:90px;height:90px;display:grid;place-items:center;position:relative;flex-shrink:0;color:var(--green);font-size:19px;letter-spacing:-.5px}
+.dayDial svg{position:absolute;top:0;left:0;width:100%;height:100%;fill:none;stroke:#e6eee9;stroke-width:7;transform:rotate(-90deg)}
+#dayArc{stroke:var(--green);stroke-linecap:round}
+#dayArc[stroke-dasharray="0 100"]{visibility:hidden}
+.dayFlags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dayFlags>div{border-radius:12px;padding:12px;gap:7px;font-size:14px;font-weight:600;line-height:1.25}
+.dayFlags strong{margin-left:auto;font-size:22px}
+.flagLow{background:var(--amberbg);color:var(--amber)}
+.flagOut{background:var(--redbg);color:var(--red)}
+#goStock{min-height:46px;font-size:15px;gap:12px}
+.summaryRow{border-top:1px solid #e5ebe6;padding:12px 0;font-size:15px}
+.summaryRow:last-child{padding-bottom:0}
+.summaryRow b{font-weight:650}
+.summaryRow small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.summaryRow>span{flex-shrink:0}
+#recentList .summaryRow>span{font-size:13px;color:#35604f}
+#staleList .alert{font-size:14px}
+#staleList .alert:last-child{margin-bottom:0}
+#stock .pageTitle{margin-bottom:8px}
+.stockTools{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,32%);gap:10px;margin:16px 0}
+.searchWrap{position:relative;min-width:0}
+.searchWrap>.uiIcon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#597265}
+.searchWrap input{width:100%;padding-left:41px;min-height:46px}
+.searchWrap>.uiIcon+input::placeholder,input::placeholder{color:#63766d}
+.searchWrap .clr{right:4px;width:36px;height:36px;line-height:36px}
+#stockItems .section-title{display:flex;align-items:center;gap:8px;color:var(--forest);font-size:14px;text-transform:none;letter-spacing:0;margin:18px 0 9px}
+#stockItems .section-title span{font-weight:600;color:#486a58;font-size:12px;border-radius:16px;background:#dfebe3;padding:2px 9px}
+#stockItems .item{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(146px,26%);
+ grid-template-areas:"name entry" "meta result" "last last";align-items:center;
+ border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);
+ padding:12px 16px;margin:0 0 10px;gap:4px 12px;border-radius:14px;scroll-margin-bottom:175px
+}
+.stockName{grid-area:name;display:flex;align-items:center;gap:6px;min-width:0}
+#stockItems .stockName .photoBtn{margin:0;float:none;flex-shrink:0}
+#stockItems .stockName strong{font-size:16px;line-height:1.25;min-width:0;margin-right:auto}
+.stockName .ico{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:11px;background:#edf4ef;color:var(--green)}
+.stockName .ico .uiIcon{width:18px;height:18px}
+.stockMeta{grid-area:meta}
+.stockEntry{grid-area:entry;min-width:0;display:flex;align-items:center;border:1px solid #abc0b2;background:#f9fcfa;border-radius:11px}
+.stockEntry .unit{font-size:13px;font-weight:650;padding:0 9px 0 3px;color:var(--forest)}
+.stockEntry:focus-within{border-color:var(--green);box-shadow:0 0 0 3px #17664420}
+#stockItems .item small{font-size:13px;line-height:1.4;color:var(--muted)}
+#stockItems .stockEntry input{height:46px;font-size:17px;font-weight:650;min-width:0;flex:1;padding:8px 0 8px 9px;width:100%;border:0;outline:0;background:none;scroll-margin-block:100px 196px}
+#stockItems .stockEntry input.bad{color:var(--red);background:var(--redbg)}
+#stockItems .stockEntry input:disabled{background:#eff2f0;color:#5a6860}
+#stockItems .stockEntry input::placeholder{font-size:14px;font-weight:400}
+#stockItems .stockEntry input::-webkit-inner-spin-button{-webkit-appearance:none}
+.stockResult{grid-area:result;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:3px 8px}
+.stockResult small:empty,.stockResult span:empty{display:none}
+.stockLast{grid-area:last;padding-top:7px;margin-top:4px;border-top:1px solid #e8eee9}
+.stockLast b{color:var(--ink)}
+#ckProg{display:flex;gap:10px;align-items:center;justify-content:space-between;color:#405c4e;font-size:13px}
+#ckProg .pbar{margin:0;width:28%;height:6px}
+#countReceipt{color:var(--forest);background:var(--green2);padding:12px;margin:10px 0;border-radius:12px;font-weight:600}
+.saveDock{position:sticky;bottom:var(--navSpace);z-index:22;display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 -4px 22px #1338240b;margin-top:14px;padding:10px 14px}
+.saveDock>div{display:flex;gap:8px;flex-shrink:0}
+#saveState{color:#335445;font-weight:600;font-size:13px}
+.catalogLayout{display:grid;gap:14px}
+.catalog .searchWrap{margin:0 0 12px}
+#productList,.buyGrid,#rcList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(355px,100%),1fr));gap:12px;align-items:start}
+#productList .prow,#rcList .rcard{border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);padding:14px;background:white;gap:10px;margin:0}
+#productList .prow{grid-template-columns:auto minmax(0,1fr);align-items:start}
+#productList .prow>.actions{grid-column:1/-1}
+#productList .prow>.actions button{flex:1}
+#productList .prow b,.rcard b{font-size:16px;line-height:1.3}
+#productList .note,.rcard .note{font-size:13px}
+#productList .note{margin-top:4px}
+#productToggle[aria-expanded=true] svg{transform:rotate(45deg)}
+.rcard .noPhoto .uiIcon{width:28px;height:28px}
+.buyTabs button{font-size:14px;min-height:56px}
+.buyLine>h2{font-size:24px}
+#buyTeam{margin-top:18px}
+#buySearch{width:100%}
+.access-row>div:first-child{max-width:100%}
+.access-row .note{display:block;margin-top:4px}
+.access-row .actions{margin:0}
+#accessStatus:empty,.access-row .actions:empty{display:none}
+#users .panel+.panel{margin-top:14px}
+#restoreBox label[for=importFile]{cursor:pointer}
+
+@media(max-width:1040px){
+ .dayPanel{grid-template-columns:1fr 1fr}
+ #goStock{grid-column:1/-1}
+ #kitchenNav button{padding:9px 8px;font-size:13px}
+ #kitchenNav .uiIcon{width:18px;height:18px}
+}
+@media(min-width:841px) and (max-width:1040px){
+ #kitchenNav .uiIcon{display:none}
+ #kitchenNav{justify-content:space-between}
+}
+@media(max-width:840px){
+ :root{--navSpace:calc(68px + var(--safe))}
+ main{padding:18px max(14px,env(safe-area-inset-right,0px)) calc(var(--navSpace) + 20px) max(14px,env(safe-area-inset-left,0px))}
+ .appHead{padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 11px max(14px,env(safe-area-inset-left,0px));row-gap:5px}
+ .brand h1{font-size:clamp(15px,4.6vw,19px)}
+ .brand h1{margin:0 8px}
+ .brand .ksMark{width:34px;height:34px}
+ .brand .testFlag{padding:3px 5px;font-size:10px}
+ #kitchenNav{position:fixed;z-index:72;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:white;gap:0;padding:0 env(safe-area-inset-right,0px) var(--safe) env(safe-area-inset-left,0px);box-shadow:0 -1px 0 #dfe7e1,0 -5px 19px #123c3208}
+ #kitchenNav>button,#kitchenNav #moreToggle{display:flex;flex-direction:column;gap:4px;font-weight:600;color:#52665e;font-size:clamp(11px,3vw,13px);height:68px;padding:5px 0 4px;border-radius:0;white-space:nowrap}
+ #kitchenNav>button>.uiIcon{width:23px;height:23px}
+ #kitchenNav>button.active,#kitchenNav #moreToggle.active,#kitchenNav #moreToggle[aria-expanded=true]{color:var(--green);font-weight:750;background:#f1f9f4}
+ #kitchenNav>button.active:before,#kitchenNav #moreToggle[aria-expanded=true]:before{content:"";position:absolute;top:0;height:3px;width:38px;border-radius:0 0 6px 6px;background:var(--green)}
+ .desktopWord{display:none}
+ #kitchenNav .moreTitle{display:flex;align-items:center;justify-content:space-between;font-size:17px;letter-spacing:-.3px;font-weight:750;padding-left:12px;grid-column:1/-1}
+ #moreLinks{display:none;position:absolute;bottom:calc(100% + 6px);right:max(10px,env(safe-area-inset-right,0px));width:min(380px,94vw);background:white;max-height:calc(100vh - var(--navSpace) - 24px);max-height:calc(100dvh - var(--navSpace) - 24px);overflow:auto;padding:8px;border-radius:20px;border:1px solid var(--line);box-shadow:0 3px 44px #0a291e38}
+ #kitchenNav.expanded #moreLinks{display:grid;gap:2px}
+ #kitchenNav #moreLinks>button{font-size:16px;padding:13px 12px;gap:0;justify-content:flex-start;min-height:48px}
+ #moreLinks>button .uiIcon{margin-right:14px}
+ #kitchenNav #moreLinks .uiIcon{width:21px;height:21px;color:var(--green)}
+ #kitchenNav #moreClose{width:44px}
+ .moreWord{display:inline}
+ #accessBadge{margin-left:auto}
+ .toasts{bottom:calc(var(--navSpace) + 16px)}
+ h2,.buyLine>h2{font-size:22px}
+ .panel{padding:15px}
+ .sub{margin-bottom:14px}
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .dayPanel{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}
+ .dayFlags>div{font-size:14px;padding:10px}
+ .dayFlags .uiIcon{width:18px}
+ .dayFlags strong{font-size:20px}
+ .dayMain .eyebrow{font-size:14px}
+ #dashboard .pageTitle{margin-bottom:13px}
+ #dashboard .pageTitle .longTitle{display:none}
+ #dashboard .pageTitle h2{font-size:21px}
+ .pageTitle{gap:8px}
+ .stockTools{grid-template-columns:minmax(0,1fr);gap:8px}
+ .stockTools select{width:100%}
+ .stockName .ico{height:44px;width:44px}
+ #stockItems .item{grid-template-columns:minmax(0,1fr) minmax(130px,42%);grid-template-areas:"name name" "meta entry" "result result" "last last";padding:12px;row-gap:0;column-gap:8px}
+ .stockName{margin-bottom:10px}
+ .stockMeta{align-self:center}
+ .stockLast{margin-top:10px}
+ .stockResult:not(:empty) .pill,.stockResult small:not(:empty){margin-top:6px}
+ .saveDock{display:grid;gap:6px;margin:14px calc(-1 * max(14px,env(safe-area-inset-right,0px))) 0 calc(-1 * max(14px,env(safe-area-inset-left,0px)));border-radius:0;border-width:1px 0 0;padding:8px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));grid-template-columns:minmax(0,1fr)}
+ .saveDock button{flex:1 1 auto;min-height:46px;padding:9px 7px}
+ .saveDock #saveStock{flex-grow:1.35}
+ #saveState{text-align:center}
+ .btn,.auth-link,.access-row .btn,.btn.small{min-height:44px}
+ input:not([type=checkbox]):not([type=date]),select,.formgrid input,.formgrid select,.rcLink select,.rcbox textarea{font-size:16px}
+ .modal{padding:10px}
+ .mbox{border-radius:18px}
+ .formgrid{gap:12px 10px}
+ .access-row .actions,.access-row .actions button{flex:1 1 auto}
+ .access-row .actions{width:100%}
+ #users .toolbar{margin-bottom:12px}
+ #users .toolbar .btn{flex-grow:1}
+ .buyTabs button{font-size:13px}
+ #productList .prow{align-items:center}
+ #productList .photoBtn,.rcard .noPhoto,.rcard img,#productList .photoBtn img{width:54px;height:54px}
+ .auth-screen{padding:18px}
+ #newCat,#addCat{flex:1 1 130px}
+ #historyDetail .note{font-size:13px}
+ .ac{z-index:40}
+}
+@media(max-width:385px){
+ .appHead{column-gap:6px}
+ #account summary{min-width:44px;gap:1px}
+ .brand h1{margin:0 6px}
+ .brand .ksMark{width:30px;height:30px}
+ .brand h1{font-size:15px}
+ #cloudStatus,.syncLine .date{font-size:12px}
+ #dashboard .pageTitle h2{font-size:20px}
+ .dayPanel,.panel{padding:13px}
+ .dayFlags{gap:8px}
+ .dayFlags>div{font-size:13px;gap:4px;padding:10px 8px}
+ .dayFlags .uiIcon{width:16px;height:16px}
+ .dayDial{width:76px;height:76px;font-size:16px}
+ .formgrid{grid-template-columns:minmax(0,1fr)}
+ .buyTabs button{font-size:12px}
+ .rcStock th,.rcStock td{padding:8px 2px}
+ .stockName .ico{width:40px;height:42px}
+ #stockItems .item small,#kDate{font-size:12px}
+ #stockItems .stockEntry input::placeholder{font-size:13px}
+}
+@media(max-width:350px){
+ .dayFlags .uiIcon{display:none}
+ .pageTitle input[type=date]{width:151px;font-size:13px;padding:7px 5px}
+ .pageTitle h2{font-size:20px}
+ .dayFlags strong{font-size:18px}
+ .brand .testFlag{font-size:9px}
+ #kitchenNav>button,#kitchenNav #moreToggle{font-size:10.5px}
+ #stockItems .item{grid-template-columns:minmax(0,1fr) 124px}
+}
+@media(max-width:840px) and (max-height:500px){
+ :root{--navSpace:calc(48px + var(--safe))}
+ #kitchenNav>button,#kitchenNav #moreToggle{height:48px;gap:1px;font-size:11px}
+ #kitchenNav>button>.uiIcon{height:18px;width:18px}
+ .saveDock{position:static}
+}
+
+
 </style>
 </head>
 <body class="auth-locked">
@@ -228,9 +524,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button type="button" class="btn secondary" id="exitCurtain">Cerrar sesión</button></div></div>
 <section class="auth-screen" id="authScreen" aria-label="Inicio de sesión">
   <div class="auth-card">
-    <div class="auth-mark">🍋</div>
+    <div class="auth-mark"><svg class="ksMark" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+ <rect width="44" height="44" rx="13" fill="#f6d16e"/>
+ <path d="M8 23h28a14.5 14.5 0 0 1-28 0Zm8 12h12v2H16Z" fill="#123b31"/>
+ <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
+ <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
+ <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
+</svg><span class="testFlag">TEST · v0.9.11</span></div>
     <h1>Kitchen Stock Control</h1>
-    <p class="auth-sub"><strong>VERSIÓN DE PRUEBAS v0.9.10 · Inventario multiusuario</strong><br>Base de datos de pruebas independiente. No usar para el stock real.</p>
+    <p class="auth-sub">Inventario compartido de cocina</p>
+    <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
       <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
@@ -261,15 +564,41 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <p class="auth-foot">Acceso privado · Kitchen Stock Control</p>
   </div>
 </section>
-<header><div class="brand"><div class="logo">🍃</div><div><h1>KITCHEN STOCK CONTROL</h1><p>Inventario inteligente · Cocina</p></div></div><div class="header-user"><small id="signedInEmail"></small><small id="cloudStatus" aria-live="polite">Nube: esperando acceso</small><button id="cloudReload" type="button" style="display:none;border:1px solid #e8c34d;background:#fff2b8;color:#3d3210;border-radius:8px;padding:6px 9px;font-size:11px">Recargar cambios</button><button id="logoutButton" type="button">Cerrar sesión</button><div class="date" id="todayLabel"></div></div></header>
+<header class="appHead">
+ <div class="brand"><svg class="ksMark" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+ <rect width="44" height="44" rx="13" fill="#f6d16e"/>
+ <path d="M8 23h28a14.5 14.5 0 0 1-28 0Zm8 12h12v2H16Z" fill="#123b31"/>
+ <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
+ <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
+ <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
+</svg><h1>Kitchen Stock Control</h1><span class="testFlag">TEST</span></div>
+ <details id="account"><summary aria-label="Mi cuenta y cierre de sesión"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M12 11a4 4 0 1 1 0-8 4 4 0 1 1 0 8"/></svg><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="accountMenu"><strong>Mi cuenta</strong><span id="signedInEmail"></span><small id="accountRole"></small>
+  <button id="logoutButton" type="button">Cerrar sesión</button></div>
+ </details>
+ <div class="syncLine"><small id="cloudStatus" aria-live="polite">Esperando acceso</small><button id="cloudReload" type="button" style="display:none">Recargar cambios</button><div class="date" id="todayLabel"></div></div>
+</header>
 <main>
 <div id="syncBanner" role="status" aria-live="polite" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3c6;color:#5f4c16;padding:14px 16px;margin:12px 0;border-radius:14px;border:1px solid #ead179"><span id="syncBannerText" style="flex:1 1 200px">Se detectaron cambios de otra sesión.</span><button id="syncBannerReload" class="btn secondary small" type="button">Actualizar vista</button></div>
-<nav>
-<button class="active" data-tab="dashboard">Resumen</button><button data-tab="stock">Stock diario</button><button data-tab="orders">Bestelling</button><button data-tab="products">Productos</button><button data-tab="recipes">Recetas prep</button><button data-tab="history">Historial</button><button data-tab="analysis">Análisis</button><button data-tab="inbox">Avisos<span class="bdg" id="inboxBadge"></span></button><button id="backupNav" data-tab="backup" hidden>Copias de seguridad</button><button data-tab="users" id="usersNav" hidden>Usuarios <span id="accessBadge"></span></button>
+<nav id="kitchenNav" aria-label="Secciones">
+ <button data-tab="dashboard" class="active" aria-current="page"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span>Resumen</span></button>
+ <button data-tab="stock" aria-label="Stock diario"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 3h8v4H8ZM8 14l2.5 2.5L16 11"/></svg><span>Stock<span class="desktopWord"> diario</span></span></button>
+ <button data-tab="orders"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 3h3l3.1 12a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L22 7H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0M19 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg><span>Bestelling</span></button>
+ <button data-tab="recipes"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-7-2-10-1v14a15 15 0 0 1 10 1 15 15 0 0 1 10-1V5c-3-1-7-1-10 1v14M5.5 9H9m6 0h3.5"/></svg><span>Recetas</span></button>
+ <button id="moreToggle" type="button" aria-controls="moreLinks" aria-expanded="false"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0M21 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg><span>Más</span><span class="pendingDot" id="moreBadge" hidden></span></button>
+ <div id="moreLinks">
+  <div class="moreTitle">Más secciones<button id="moreClose" aria-label="Cerrar menú" type="button"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <button data-tab="products"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg><span>Productos</span></button>
+  <button data-tab="history"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5v5h5M3.2 10A9 9 0 1 1 4 16m8-9v5l3 2"/></svg><span>Historial</span></button>
+  <button data-tab="analysis"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v17h18M7 15l4-5 4 2 6-8"/></svg><span>Análisis</span></button>
+  <button data-tab="inbox" hidden disabled>Avisos<span class="bdg" id="inboxBadge"></span></button>
+  <button id="backupNav" data-tab="backup" hidden><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 18h2a4 4 0 0 0 1-7.9A7 7 0 0 0 5.3 9a4.6 4.6 0 0 0 .7 9h2M12 21V11m-4 4 4-4 4 4"/></svg><span>Copias<span class="moreWord"> de seguridad</span></span></button>
+  <button data-tab="users" id="usersNav" hidden><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8 11a4 4 0 1 1 0-8 4 4 0 1 1 0 8m8-7a4 4 0 0 1 0 7.5m5 9.5v-2a5 5 0 0 0-4-5"/></svg><span>Usuarios</span><span id="accessBadge"></span></button>
+ </div>
 </nav>
 
 <section class="page" id="orders">
-<div class="buyLine"><h2>Bestelling</h2><button class="btn" id="buyNew" disabled>＋ Solicitar</button></div>
+<div class="buyLine"><h2>Bestelling</h2><button class="btn" id="buyNew" disabled><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M12 4v16"/></svg> Solicitar</button></div>
 <p class="note" id="buyRole"></p>
 <div class="buyTabs" id="buyTabs">
 <button data-view="open">Abiertos <b id="buyOpen">–</b></button>
@@ -283,33 +612,53 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 <section class="page" id="users"><h2>Usuarios y solicitudes</h2><p class="sub">Solo el administrador puede conceder o suspender acceso. Las invitaciones requieren confirmación del correo.</p><div class="toolbar"><button class="btn secondary" id="reloadAccess">Actualizar solicitudes</button><span class="note" id="accessStatus" role="status"></span></div><div class="panel"><h3>Solicitudes de acceso</h3><div id="accessRequests"></div></div><div class="panel" style="margin-top:14px"><h3>Usuarios existentes</h3><div id="accessUsers"></div></div></section>
 <section class="page active" id="dashboard">
-<h2>Resumen de cocina</h2><p class="sub">Estado del inventario y alertas del día.</p>
-<div class="toolbar"><label class="note">Fecha del stock <input type="date" id="dashDate"></label><button class="btn" id="goStock">Registrar / editar stock</button></div>
-<div class="cards">
-<div class="card kpi"><small>Productos registrados</small><strong id="kProducts">0</strong><span>En el inventario</span></div>
-<div class="card kpi"><small>Stock bajo</small><strong id="kLow">0</strong><span>Necesitan atención</span></div>
-<div class="card kpi"><small>Agotados</small><strong id="kOut">0</strong><span>Sin existencias</span></div>
-<div class="card kpi"><small>Último registro</small><strong id="kDate" style="font-size:18px">—</strong><span>Fecha guardada</span></div>
+<div class="pageTitle"><h2>Resumen<span class="longTitle"> de cocina</span></h2><input type="date" id="dashDate" aria-label="Fecha del resumen"></div>
+<div class="dayPanel">
+ <div class="dayMain">
+  <div><div class="eyebrow">Productos contados</div>
+   <div class="daySum"><strong id="kCounted">0</strong> de <b id="kProducts">0</b></div>
+   <div class="note" id="kDate"></div>
+  </div>
+  <div class="dayDial" aria-hidden="true">
+   <svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="39"/><circle cx="46" cy="46" r="39" pathLength="100" id="dayArc" stroke-dasharray="0 100"/></svg>
+   <b id="dayRate">0%</b>
+  </div>
+ </div>
+ <div class="dayFlags">
+  <div class="flagLow"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8v5m0 3h.01M10 4 2 18a1.7 1.7 0 0 0 1.5 2.5h17A1.7 1.7 0 0 0 22 18L14 4a2.3 2.3 0 0 0-4 0Z"/></svg><span>Stock bajo</span><strong id="kLow">0</strong></div>
+  <div class="flagOut"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M8 12h8"/></svg><span>Agotados</span><strong id="kOut">0</strong></div>
+ </div>
+ <button class="btn" id="goStock">Ir a Stock diario <svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
 </div>
-<div class="layout">
-<div class="panel"><h3>Alertas de reposición</h3><div id="alertList"></div></div>
-<div class="panel"><h3>Actividad reciente</h3><div id="recentList"></div></div>
+<div class="layout dayList">
+ <div class="panel"><h3>Alertas de reposición</h3><div id="alertList"></div></div>
+ <div class="panel"><h3>Actividad reciente</h3><div id="recentList"></div></div>
 </div>
-<div class="panel" style="margin-top:14px"><h3>⏱️ Sin controlar</h3><div id="staleList"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Compartir / exportar</h3><div data-share="dash"></div></div>
+<div class="panel" style="margin-top:14px"><h3>Controles pendientes</h3><div id="staleList"></div></div>
 </section>
 
 <section class="page" id="stock">
-<h2>Stock diario</h2><p class="sub">Introduce solo lo que contaste. Cada guardado crea un registro independiente. En Historial puedes ver quién hizo cada conteo. El resumen usa la última cantidad del día por producto.</p>
-<div class="toolbar"><label class="note">Fecha del inventario <input type="date" id="stockDate"></label><select id="filterCategory"><option value="all">Todas las categorías</option></select><select id="checkFilter" aria-label="Verificación"><option value="all">Todos</option><option value="pending">Pendientes de verificar</option><option value="done">Verificados</option></select><div class="acwrap"><input id="stockSearch" placeholder="Buscar producto…" autocomplete="off"><button class="clr" id="searchClr" type="button" aria-label="Borrar búsqueda">✕</button><div class="ac" id="acBox"></div></div><button class="btn secondary" id="micBtn">🎙️ Voz</button><button class="btn" id="saveStock" disabled>Guardar conteo</button><button class="btn secondary" id="newCount" disabled>Nuevo conteo</button><span class="note" id="saveState" aria-live="polite">Esperando conexión</span></div>
+<div class="pageTitle"><h2>Stock diario</h2><input type="date" id="stockDate" aria-label="Fecha del conteo"></div>
+<p class="sub">Ingresá solo lo que contaste. Cada guardado crea un registro independiente.</p>
+<div class="stockTools">
+ <div class="acwrap searchWrap"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><input id="stockSearch" placeholder="Buscar producto…" aria-label="Buscar en stock" autocomplete="off"><button class="clr" id="searchClr" type="button" aria-label="Borrar búsqueda">✕</button><div class="ac" id="acBox"></div></div>
+ <select id="filterCategory" aria-label="Categoría de stock"><option value="all">Todas las categorías</option></select>
+ <select id="checkFilter" hidden disabled><option value="all">Todos</option></select><button id="micBtn" hidden disabled>Voz</button>
+</div>
 <div class="panel" id="draftReview" hidden aria-live="polite"></div>
-<div class="panel"><div id="ckProg" class="note" style="margin-bottom:8px"></div><div id="stockItems"></div><div id="countReceipt" role="status" aria-live="polite" style="display:none;background:#e6f2eb;color:#236b4b;padding:12px;border-radius:10px;margin:12px 0;font-weight:650"></div><div class="actions"><button class="btn secondary" id="fillDemo" disabled>Cargar ejemplo (desactivado)</button><span class="note">Solo se guardan las cantidades introducidas al pulsar Guardar conteo.</span></div><div data-share="stock" style="margin-top:8px"></div></div>
+<div id="countReceipt" role="status" aria-live="polite" style="display:none"></div>
+<div id="ckProg" class="note"></div>
+<div id="stockItems"></div>
+<button id="fillDemo" hidden disabled>Cargar ejemplo</button>
+<div class="saveDock"><span class="note" id="saveState" aria-live="polite">Esperando conexión</span>
+ <div><button class="btn secondary" id="newCount" disabled>Nuevo conteo</button><button class="btn" id="saveStock" disabled>Guardar conteo</button></div>
+</div>
 </section>
 
 <section class="page" id="products">
-<h2>Productos</h2><p class="sub">Administra categorías, unidades y niveles mínimos de alerta.</p>
-<div class="layout">
-<div class="panel"><h3>Agregar producto</h3>
+<div class="pageTitle"><h2>Productos</h2><button type="button" class="btn" id="productToggle" aria-controls="addPanel" aria-expanded="false"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M12 4v16"/></svg><span>Agregar</span></button></div>
+<div class="catalogLayout">
+<div class="panel" id="addPanel" hidden><h3>Agregar producto</h3>
 <div class="formgrid">
 <label>Nombre<input id="pName" placeholder="Ej. Caesar dressing"></label>
 <label>Categoría<select id="pCat"></select></label>
@@ -317,27 +666,27 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <label>Unidad (si corresponde)<select id="pUnit"></select></label>
 <label>Mínimo para alerta<input id="pMin" type="number" min="0" step="any" value="20"></label>
 <label>Frecuencia de control<select id="pFrequency"><option value="1">Diario</option><option value="3">Cada 3 días</option><option value="7" selected>Semanal</option><option value="14">Cada 2 semanas</option><option value="30">Mensual</option></select></label>
-<label>Contenido por envase (opcional)<input id="pPack" type="number" min="0" step="any" inputmode="decimal" placeholder="Ej. 5"></label><label>Unidad del contenido<select id="pPackUnit"></select></label><label>Stock inicial: regístralo en Stock diario<input id="pInit" disabled type="number" min="0" step="any" inputmode="decimal"></label><label>Nota (opcional)<input id="pNote" placeholder="Ubicación, recipiente…"></label><label class="wide">Alias de voz (opcional, separados por coma)<input id="pAlias" placeholder="Ej. cesar, salsa cesar"></label><div class="note wide" id="pHint"></div>
+<label>Contenido por envase (opcional)<input id="pPack" type="number" min="0" step="any" inputmode="decimal" placeholder="Ej. 5"></label><label>Unidad del contenido<select id="pPackUnit"></select></label><input id="pInit" type="hidden" disabled><label>Nota (opcional)<input id="pNote" placeholder="Ubicación, recipiente…"></label><label class="wide">Alias de voz (opcional, separados por coma)<input id="pAlias" placeholder="Ej. cesar, salsa cesar"></label><div class="note wide" id="pHint"></div>
 </div><div class="actions"><button class="btn" id="addProduct">Añadir producto</button></div>
 <p class="note">En productos de porcentaje, el mínimo se expresa en %. En cantidad simple, se expresa en la unidad elegida.</p>
 </div>
-<div class="panel"><h3>Inventario configurado</h3><div id="productList"></div></div>
+<div class="catalog"><div class="searchWrap"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><input type="search" id="productSearch" aria-label="Buscar productos o categorías" placeholder="Buscar producto o categoría…" autocomplete="off"></div><div id="productList"></div></div>
 </div>
-<div class="panel" style="margin-top:14px"><h3>Categorías</h3><p class="note">Puedes añadir categorías; renombrar, ordenar y eliminar quedan pendientes de adaptación.</p><div id="catList"></div><div class="toolbar" style="margin-top:10px"><input id="newCat" placeholder="Nueva categoría"><button class="btn" id="addCat">Añadir categoría</button></div></div>
+<div class="panel" style="margin-top:14px"><h3>Categorías</h3><p class="note">Agregá categorías para organizar el inventario.</p><div id="catList"></div><div class="toolbar" style="margin-top:10px"><input id="newCat" placeholder="Nueva categoría"><button class="btn" id="addCat">Añadir categoría</button></div></div>
 </section>
 
 <section class="page" id="recipes">
-<h2>Recetas prep</h2><p class="sub">Recetas para producir en cantidades, enlazadas con los productos del inventario.</p>
-<div class="panel"><div class="toolbar"><div class="acwrap"><input id="rcSearch" placeholder="Buscar receta o ingrediente…" autocomplete="off"><button class="clr" id="rcClr" type="button" aria-label="Borrar búsqueda">✕</button></div><button class="btn" id="rcNew">➕ Nueva receta</button></div><div id="rcList"></div></div>
+<div class="pageTitle"><h2>Recetas</h2><button class="btn" id="rcNew"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M12 4v16"/></svg> Nueva receta</button></div>
+<div><div class="toolbar"><div class="acwrap searchWrap"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><input id="rcSearch" aria-label="Buscar receta o ingrediente" placeholder="Buscar receta o ingrediente…" autocomplete="off"><button class="clr" id="rcClr" type="button" aria-label="Borrar búsqueda">✕</button></div></div><div id="rcList"></div></div>
 </section>
 <section class="page" id="history">
-<h2>Historial de inventarios</h2><p class="sub">Cada guardado conserva su propio registro, incluso si hay varios conteos el mismo día.</p>
+<h2>Historial de conteos</h2><p class="sub">Cada guardado conserva su propio registro, incluso si hay varios conteos el mismo día.</p>
 <div class="panel"><div class="toolbar"><label class="pick">Conteo seleccionado<select id="historyPick"><option value="">Seleccionar conteo</option></select></label><label class="pick">Comparar con<select id="historyCmp"></select></label><label class="note"><input type="checkbox" id="onlyChanges"> Solo cambios</label></div><div id="historyDetail"><div class="empty">Todavía no hay inventarios guardados.</div></div><div data-share="hist" style="margin-top:10px"></div></div>
 </section>
 
 <section class="page" id="analysis">
-<h2>Análisis de stock</h2><p class="sub">Comparación diaria: último valor registrado por producto en cada fecha; las variaciones no son ventas confirmadas.</p>
-<div class="panel"><div class="toolbar"><select id="analysisPeriod" aria-label="Período"><option value="day">Un día</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="365">Últimos 365 días</option><option value="all">Todo el historial</option></select><select id="anA"></select><select id="anB"></select><select id="anCategory" aria-label="Categoría"></select><select id="anFilter" aria-label="Variación o estado"></select><button class="btn secondary" id="refreshAnalysis">Restablecer filtros</button><button class="btn secondary" id="anPdf">📄 PDF</button></div><div id="analysisContent"></div></div>
+<h2>Análisis de stock</h2><p class="sub">Se compara el último valor de cada producto por día. Las variaciones no indican ventas confirmadas.</p>
+<div class="panel"><div class="toolbar"><select id="analysisPeriod" aria-label="Período"><option value="day">Un día</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="365">Últimos 365 días</option><option value="all">Todo el historial</option></select><select id="anA" aria-label="Desde"></select><select id="anB" aria-label="Hasta"></select><select id="anCategory" aria-label="Categoría"></select><select id="anFilter" aria-label="Variación o estado"></select><button class="btn secondary" id="refreshAnalysis">Restablecer filtros</button><button class="btn secondary" id="anPdf">📄 PDF</button></div><div id="analysisContent"></div></div>
 </section>
 
 <section class="page" id="inbox">
@@ -363,7 +712,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.10 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.11 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -411,8 +760,103 @@ function activeSnap(date){const ss=data.snapshots.filter(s=>s.date===date);if(!s
 
 function status(p,v){if(v===null||v===undefined||v==='')return 'Sin registrar';if(Number(v)<=0)return 'Agotado';if(Number(v)<=Number(p.min))return 'Stock bajo';return 'OK'}
 function pill(st){return `<span class="pill ${st==='OK'?'ok':st==='Agotado'?'out':st==='Stock bajo'?'low':''}">${st}</span>`}
-function showTab(tab){if(['backup','users'].includes(tab)&&window.kitchenUserRole!=='admin')return;flush();$('acBox').classList.remove('on');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));if(tab==='dashboard')renderDashboard();if(tab==='stock')renderStock();if(tab==='products')renderProducts();if(tab==='history')renderHistory();if(tab==='analysis')renderAnalysis();if(tab==='inbox')renderInbox();if(tab==='recipes')renderRecipes();if(tab==='users')loadAccessPanel();if(tab==='orders')buyLoad()}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+// One set of navigation controls for all widths, inside the authenticated main element.
+const extraTabs=['products','history','analysis','backup','users'];
+function setMore(open,restoreFocus=false){
+  $('kitchenNav').classList.toggle('expanded',open);
+  $('moreToggle').setAttribute('aria-expanded',String(open));
+  if(open)$('account').open=false;
+  if(restoreFocus)$('moreToggle').focus();
+}
+function setUserBadge(count){
+  const pending=window.kitchenUserRole==='admin'?count:0;
+  $('accessBadge').textContent=pending?String(pending):'';
+  $('moreBadge').hidden=!pending;
+  $('moreBadge').textContent=pending?String(pending):'';
+  $('moreToggle').setAttribute('aria-label',pending?'Más, solicitudes pendientes de acceso, '+pending:'Más secciones');
+}
+function showTab(tab){
+  if((tab==='backup'||tab==='users')&&window.kitchenUserRole!=='admin')return;
+  flush();$('acBox').classList.remove('on');setMore(false);$('account').open=false;
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===tab));
+  document.querySelectorAll('#kitchenNav [data-tab]').forEach(x=>{
+    const current=x.dataset.tab===tab;
+    x.classList.toggle('active',current);
+    if(current)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
+  });
+  $('moreToggle').classList.toggle('active',extraTabs.includes(tab));
+  if(tab==='dashboard')renderDashboard();
+  if(tab==='stock')renderStock();
+  if(tab==='products')renderProducts();
+  if(tab==='history')renderHistory();
+  if(tab==='analysis')renderAnalysis();
+  if(tab==='inbox')renderInbox();
+  if(tab==='recipes')renderRecipes();
+  if(tab==='users')loadAccessPanel();
+  if(tab==='orders')buyLoad();
+  window.scrollTo?.(0,0);
+}
+document.querySelectorAll('#kitchenNav [data-tab]').forEach(b=>b.onclick=()=>{
+  showTab(b.dataset.tab);
+  // Don't leave keyboard focus on an item that the phone menu just hid.
+  if(extraTabs.includes(b.dataset.tab)&&$('moreToggle').offsetWidth)$('moreToggle').focus({preventScroll:true});
+});
+$('moreToggle').onclick=()=>setMore(!$('kitchenNav').classList.contains('expanded'));
+$('moreClose').onclick=()=>setMore(false,true);
+function dismissMenus(event){
+  if($('kitchenNav').classList.contains('expanded')&&!$('kitchenNav').contains(event.target))setMore(false);
+  if($('account').open&&!$('account').contains(event.target))$('account').open=false;
+}
+document.addEventListener('click',dismissMenus);
+document.addEventListener('focusin',dismissMenus);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  if($('kitchenNav').classList.contains('expanded'))setMore(false,true);
+  if($('account').open){$('account').open=false;$('account').querySelector('summary').focus()}
+});
+window.matchMedia?.('(max-width: 840px)').addEventListener?.('change',()=>setMore(false));
+function toggleAddPanel(open){
+  $('addPanel').hidden=!open;
+  $('productToggle').setAttribute('aria-expanded',String(open));
+  $('productToggle').classList.toggle('secondary',open);
+  $('productToggle').querySelector('span').textContent=open?'Cerrar':'Agregar';
+}
+$('productToggle').onclick=()=>toggleAddPanel($('addPanel').hidden);
+$('productSearch').oninput=()=>renderProductList();
+function dayCoverage(rows,values){
+  const total=rows.length;
+  const counted=rows.filter(p=>values[p.id]!=null&&values[p.id]!=='').length;
+  const rate=!counted?0:counted===total?100:Math.min(99,Math.max(1,Math.round(100*counted/total)));
+  return {total,counted,rate};
+}
+function renderCoverage(s){
+  const {total,counted,rate}=dayCoverage(data.products,s?.values||{});
+  $('kCounted').textContent=counted;$('kProducts').textContent=total;
+  $('dayRate').textContent=rate+'%';
+  $('dayArc').setAttribute('stroke-dasharray',rate+' 100');
+  $('kDate').textContent=s?'Último conteo a las '+new Date(s.savedAt).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}):'Sin conteos en esta fecha';
+}
+function stockItem(p,date,vals,ck){
+  const value=draftConflict(date,p.id)?'':(vals[p.id]??'');
+  const last=lastVal(p.id),lc=lastCtl(p.id),overdue=!lc||daysSince(lc)>=dueDays(p);
+  const unit=esc(uOf(p)),name=esc(p.name),id=esc(p.id);
+  const amount=last?esc(last.v)+' '+unit:'Sin conteo';
+  const when=last?' · '+esc(countLabel(last.source)):'';
+  return `<div class="item${ck[p.id]?' checked':''}" id="row-${id}">
+    <div class="stockName">${photoButton('product',p,true)}<strong>${name}</strong>${rcBtn(p.id)}
+      <button type="button" class="ico" data-edit="${id}" aria-label="Editar ${name}"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l4 4M4 16l13-13a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2L8 20l-5 1Z"/></svg></button>
+    </div>
+    <div class="stockMeta"><small>Mínimo ${p.min} ${unit}${packTxt(p)}</small>
+      <small class="${overdue?'stale':''}">${ctlTxt(lc)}</small>
+      <small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small></div>
+    <div class="stockEntry"><input aria-label="${name}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''}
+      step="any" data-value="${id}" value="${esc(value)}" placeholder="${p.type==='percent'?'0–100':unit.length>4?'Cant.':'Cantidad'}">
+      <div class="unit">${unit}</div></div>
+    <div class="stockResult"><span data-pill>${value===''?'':pill(status(p,value))}</span><small data-tot>${totTxt(p,value)}</small></div>
+    <small class="stockLast">Último stock <b>${amount}</b>${when}</small>
+  </div>`;
+}
+
 const UNITS=[['unid.','Unidades'],['kg','Kg'],['L','Litros'],['bandejas','Bandejas'],['cajas','Cajas'],['bolsas','Bolsas'],['baldes','Baldes (buckets)']],PACKU=['kg','g','L','ml','unid.'];
 function setupSelects(){[['filterCategory',1],['pCat',0]].forEach(([id,all])=>{const el=$(id),val=el.value;el.innerHTML=(all?'<option value="all">Todas las categorías</option>':'')+cats.map(c=>`<option>${esc(c)}</option>`).join('');if(val&&[...el.options].some(o=>o.value===val))el.value=val});
 const u=$('pUnit'),uv=u.value;u.innerHTML=UNITS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(uv)u.value=uv;
@@ -420,11 +864,16 @@ const pu=$('pPackUnit'),pv=pu.value;pu.innerHTML=PACKU.map(x=>`<option>${x}</opt
 function renderDashboard(){
 let s=activeSnap($('dashDate').value),vals=s?.values||{};
 let statuses=data.products.map(p=>({p,v:vals[p.id],st:status(p,vals[p.id])}));
-$('kProducts').textContent=data.products.length;$('kLow').textContent=statuses.filter(x=>x.st==='Stock bajo').length;$('kOut').textContent=statuses.filter(x=>x.st==='Agotado').length;$('kDate').textContent=s?fmt(s.date):'—';
+renderCoverage(s);$('kLow').textContent=statuses.filter(x=>x.st==='Stock bajo').length;$('kOut').textContent=statuses.filter(x=>x.st==='Agotado').length;
 let alerts=statuses.filter(x=>x.st==='Stock bajo'||x.st==='Agotado');
-$('alertList').innerHTML=alerts.length?alerts.sort((a,b)=>a.st==='Agotado'?-1:1).map(x=>`<div class="alert ${x.st==='Agotado'?'red':''}"><b>${esc(x.p.name)}</b> · ${x.v??'—'} ${x.p.type==='percent'?'%':esc(x.p.unit)} · ${x.st}</div>`).join(''):'<div class="empty">'+(s?'No hay alertas en el inventario seleccionado.':'Sin conteos para esta fecha. Elige otra fecha o registra el stock.')+'</div>';
-let rec=data.snapshots.slice(-4).reverse();
-$('recentList').innerHTML=rec.length?rec.map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${esc(countLabel(x))}</b><div class="note">${Object.keys(x.values).length} productos registrados</div></div>`).join(''):'<div class="empty">Guarda tu primer inventario para comenzar.</div>';
+$('alertList').innerHTML=alerts.length?alerts.sort((a,b)=>Number(b.st==='Agotado')-Number(a.st==='Agotado')).map(x=>
+  `<div class="summaryRow"><div><b>${esc(x.p.name)}</b><small>${esc(x.v)} ${esc(uOf(x.p))} · mínimo ${esc(x.p.min)} ${esc(uOf(x.p))}</small></div>${pill(x.st)}</div>`).join(''):
+  '<div class="empty">'+(s?'Sin alertas en los productos contados.':'Sin conteos para esta fecha. Elegí otra fecha o registrá stock.')+'</div>';
+const rec=data.snapshots.slice(-4).reverse();
+$('recentList').innerHTML=rec.length?rec.map(x=>{
+  const n=Object.values(x.values).filter(v=>v!=null).length;
+  return `<div class="summaryRow"><div><b>${esc(fmt(x.date))} · ${esc(countTime(x))}</b><small>${esc(x.author)}</small></div><span>${n} ${n===1?'producto':'productos'}</span></div>`;
+}).join(''):'<div class="empty">Guardá el primer conteo para comenzar.</div>';
 renderStale();
 }
 /* ===== v0.2: utilidades ===== */
@@ -456,7 +905,9 @@ curDate=date;syncClr();
 const ck=data.checks[date]||{},cf=$('checkFilter').value;
 const products=data.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||norm(p.name).includes(q))&&(cf==='all'||(cf==='pending'?!ck[p.id]:!!ck[p.id])));
 const groups=cats.map(c=>({c,items:products.filter(p=>p.cat===c)})).filter(g=>g.items.length);
-$('stockItems').innerHTML=groups.length?groups.map(g=>`<div class="section-title">${esc(g.c)}</div>`+g.items.map(p=>{const v=draftConflict(date,p.id)?'':(vals[p.id]??''),lc=lastCtl(p.id),dd=lc?daysSince(lc):null,last=lastVal(p.id);return `<div class="item${ck[p.id]?' checked':''}" id="row-${esc(p.id)}"><div>${photoButton('product',p,true)}<strong>${esc(p.name)} <button class="ico" data-edit="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">✏️</button><button class="ico" disabled title="Verificación manual pendiente" aria-label="Verificación manual pendiente">${ck[p.id]?'✅':'⬜'}</button>${rcBtn(p.id)}</strong><small class="okc">${ck[p.id]?'Verificado '+hm(ck[p.id]):''}</small><small>Mínimo: ${p.min} ${esc(uOf(p))}${packTxt(p)}</small><small class="${dd===null||dd>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</small>${last?`<small>Último stock: ${esc(last.v)} ${esc(uOf(p))} · ${esc(countLabel(last.source))}</small>`:''}</div><input aria-label="${esc(p.name)}" type="number" inputmode="decimal" min="0" ${p.type==='percent'?'max="100"':''} step="any" data-value="${esc(p.id)}" value="${esc(v)}" placeholder="${p.type==='percent'?'0–100':'Cantidad'}"><div class="unit">${esc(uOf(p))}<br><span data-pill>${v===''?'':pill(status(p,v))}</span><small data-tot>${totTxt(p,v)}</small></div></div>`}).join('')).join(''):`<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">➕ Agregar «${esc(raw)}»</button>`:''}</div>`;
+$('stockItems').innerHTML=groups.length?groups.map(g=>
+  `<div class="section-title">${esc(g.c)} <span>${g.items.length}</span></div>`+g.items.map(p=>stockItem(p,date,vals,ck)).join('')).join(''):
+  `<div class="empty">No se encontraron productos.${q?` <button class="btn small" data-newprod="1">Agregar «${esc(raw)}»</button>`:''}</div>`;
 updProg();updateDraftStatus();
 }
 let pend=[];
@@ -485,7 +936,7 @@ acList=data.products.map(p=>{const n=norm(p.name),sc=n.startsWith(q)?3:n.split(/
 box.innerHTML=acList.length?acList.map((x,i)=>`<div class="aci${i===acI?' sel':''}" data-i="${i}"><b>${hl(x.p.name,q)}</b><small>${esc(x.p.cat.split(' / ')[0])}</small></div>`).join(''):`<div class="aci" data-new="1">➕ Agregar «${esc(raw)}» como producto nuevo</div>`;
 box.classList.add('on')}
 function acPick(i){const x=acList[i];if(!x)return;$('stockSearch').value=x.p.name;$('acBox').classList.remove('on');$('filterCategory').value='all';renderStock();const inp=document.querySelector(`[data-value="${CSS.escape(x.p.id)}"]`);inp?.focus();inp?.select();flash($('row-'+x.p.id))}
-function newProd(txt){$('acBox').classList.remove('on');showTab('products');$('pName').value=String(txt||'').trim();$('pName').dispatchEvent(new Event('input'));$('pName').focus()}
+function newProd(txt){$('acBox').classList.remove('on');showTab('products');toggleAddPanel(true);$('pName').value=String(txt||'').trim();$('pName').dispatchEvent(new Event('input'));$('pName').focus()}
 $('stockSearch').oninput=()=>{acI=-1;renderStock();acUpdate()};
 $('stockSearch').addEventListener('keydown',e=>{if(!$('acBox').classList.contains('on'))return;
 if(e.key==='ArrowDown'){e.preventDefault();acI=Math.min(acList.length-1,acI+1);acUpdate()}
@@ -497,7 +948,11 @@ $('acBox').addEventListener('touchmove',()=>{if(document.activeElement===$('stoc
 document.addEventListener('click',e=>{if(!e.target.closest('.acwrap'))$('acBox').classList.remove('on')});
 
 function syncType(){const pc=$('pType').value==='percent';$('pUnit').disabled=pc;$('pPack').disabled=pc;$('pPackUnit').disabled=pc}
-function renderProducts(){setupSelects();syncType();renderCats();$('productList').innerHTML=data.products.map(p=>{const lc=lastCtl(p.id),d=lc?daysSince(lc):null;return `<div class="prow" id="pr-${esc(p.id)}">${photoButton('product',p)}<div><b>${esc(p.name)}</b><div class="note">${esc(p.cat)} · ${esc(uOf(p))} · mínimo ${p.min} · control cada ${dueDays(p)} días${packTxt(p)}${p.note?' · '+esc(p.note):''}${rcTag(p.id)}</div><div class="note ${d===null||d>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</div></div><div class="actions" style="margin:0"><button class="btn secondary small" data-edit-product="${esc(p.id)}">Editar</button>${window.kitchenUserRole==='admin'?`<button class="btn danger small" data-archive-product="${esc(p.id)}">Archivar</button>`:''}</div></div>`}).join('')||'<div class="empty">Sin productos.</div>'}
+function renderProducts(){setupSelects();syncType();renderCats();renderProductList()}
+function renderProductList(){
+const q=norm($('productSearch').value.trim());
+const list=q?data.products.filter(p=>[p.name,p.cat,p.alias].some(val=>val&&norm(val).includes(q))):data.products;
+$('productList').innerHTML=list.map(p=>{const lc=lastCtl(p.id),d=lc?daysSince(lc):null;return `<div class="prow" id="pr-${esc(p.id)}">${photoButton('product',p)}<div><b>${esc(p.name)}</b><div class="note">${esc(p.cat)} · ${esc(uOf(p))} · mínimo ${p.min} · control cada ${dueDays(p)} días${packTxt(p)}${p.note?' · '+esc(p.note):''}${rcTag(p.id)}</div><div class="note ${d===null||d>=dueDays(p)?'stale':''}">${ctlTxt(lc)}</div></div><div class="actions" style="margin:0"><button class="btn secondary small" data-edit-product="${esc(p.id)}">Editar</button>${window.kitchenUserRole==='admin'?`<button class="btn danger small" data-archive-product="${esc(p.id)}">Archivar</button>`:''}</div></div>`}).join('')||'<div class="empty">'+(q?'Sin coincidencias. Probá con otro nombre.':'No hay productos todavía.')+'</div>'}
 async function removeProduct(id){const p=prod(id);if(!p||window.kitchenUserRole!=='admin')return toast('Solo el administrador puede archivar productos');if(!await ask('¿Archivar este producto? Se conservarán todos sus conteos.','Archivar'))return;await writeProductPatch(p,{is_active:false},'Producto archivado');}
 function editProduct(id){const p=prod(id),m=$('modal');
 m.innerHTML=`<div class="mbox" style="max-height:90vh;overflow:auto"><h3>Editar producto</h3><div class="formgrid">
@@ -539,7 +994,7 @@ if(!cloudReady||cloudBusy)return toast('Espera a la conexión');
 const epoch=cloudEpoch;cloudBusy=true;setBusyUI();
 try{const item={id:'p-'+crypto.randomUUID(),name,category:$('pCat').value,control_type:type,unit:type==='percent'?'%':$('pUnit').value,min_value:min,pack_qty:type==='quantity'&&pk!==''?Number(pk):null,pack_unit:$('pPackUnit').value,control_every_days:Number($('pFrequency').value)||7,note:$('pNote').value.trim(),aliases:$('pAlias').value.trim(),created_by:cloudUser.id,updated_by:cloudUser.id,is_active:true};
 const res=await timedRequest(cloudClient.from('products').insert(item));if(epoch!==cloudEpoch)return;if(res.error)throw res.error;
-['pName','pNote','pInit','pPack','pAlias'].forEach(i=>$(i).value='');$('pHint').textContent='';await refreshCloud();if(epoch===cloudEpoch)toast('Producto añadido: '+name+' · registra su stock en Stock diario');
+['pName','pNote','pInit','pPack','pAlias'].forEach(i=>$(i).value='');$('pHint').textContent='';$('productSearch').value='';toggleAddPanel(false);await refreshCloud();if(epoch===cloudEpoch)toast('Producto añadido: '+name+' · registra su stock en Stock diario');
 }catch(e){if(epoch===cloudEpoch)toast('No se pudo añadir el producto: '+e.message,6500)}finally{if(epoch===cloudEpoch){cloudBusy=false;setBusyUI()}}};
 function series(id,upto,n=8){const by={};data.snapshots.forEach(s=>{if((!upto||s.date<=upto)&&s.values[id]!=null&&(!by[s.date]||s.savedAt>=by[s.date].t))by[s.date]={t:s.savedAt,v:s.values[id]}});return Object.keys(by).sort().slice(-n).map(d=>by[d].v)}
 function spark(id,upto){return sparkValues(series(id,upto))}
@@ -927,7 +1382,11 @@ $('sysNotif').onchange=async()=>{if($('sysNotif').value==='1'){if(!window.Notifi
 /* ===== Verificación visual ===== */
 const hm=ts=>new Date(ts).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
 function syncClr(){$('searchClr').style.display=$('stockSearch').value?'block':'none'}
-function updProg(){const ck=data.checks[$('stockDate').value]||{},n=data.products.filter(p=>ck[p.id]).length,N=data.products.length;$('ckProg').innerHTML=`✅ Verificados: <b>${n}</b> de ${N}<span class="pbar"><i style="width:${N?n/N*100:0}%"></i></span>`}
+function updProg(){
+  const values=activeSnap($('stockDate').value)?.values||{};
+  const {counted,total,rate}=dayCoverage(data.products,values);
+  $('ckProg').innerHTML=`<span><b>${counted} de ${total}</b> con conteo guardado</span><span class="pbar"><i style="width:${rate}%"></i></span>`;
+}
 function updRow(id){const row=$('row-'+id);if(!row)return;const c=(data.checks[$('stockDate').value]||{})[id];row.classList.toggle('checked',!!c);const b=row.querySelector('[data-chk]');if(b)b.textContent=c?'✅':'⬜';const s=row.querySelector('.okc');if(s)s.textContent=c?'Verificado '+hm(c):'';updProg()}
 function markChecked(p,on){return toast('Verificación manual pendiente de integración');
 
@@ -1131,7 +1590,7 @@ function recipeStock(r,n){
   return rows;
 }
 const rcTag=id=>{const o=data.recipes.find(r=>r.out===id),n=data.recipes.filter(r=>r.items.some(i=>i.pid===id)).length;return(o?' · Receta: '+esc(o.name):'')+(n?` · Usado en ${n} receta${n>1?'s':''}`:'')};
-const rcBtn=id=>{const r=data.recipes.find(x=>x.out===id);return r?`<button class="ico" data-rc="${esc(r.id)}" aria-label="Ver receta">📖</button>`:''};
+const rcBtn=id=>{const r=data.recipes.find(x=>x.out===id);return r?`<button class="ico" data-rc="${esc(r.id)}" aria-label="Ver receta"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-7-2-10-1v14a15 15 0 0 1 10 1 15 15 0 0 1 10-1V5c-3-1-7-1-10 1v14M5.5 9H9m6 0h3.5"/></svg></button>`:''};
 function findRecipe(words){const q=words.filter(w=>!V.stop.has(w)).map(stem);if(!q.length)return null;
 const l=data.recipes.map(r=>{const n=norm(r.name).split(/[^a-z0-9]+/).map(stem);return{r,s:q.filter(w=>n.some(x=>x===w||(w.length>=4&&x.startsWith(w)))).length/q.length}}).filter(x=>x.s>=.6).sort((a,b)=>b.s-a.s);return l[0]?l[0].r:null}
 function renderRecipes(){const raw=$('rcSearch').value,q=norm(raw.trim());$('rcClr').style.display=raw?'block':'none';
@@ -1139,7 +1598,7 @@ const l=data.recipes.filter(r=>!q||norm(r.name).includes(q)||r.items.some(i=>nor
 $('rcList').innerHTML=l.length?l.map(r=>{
   const o=r.out&&prod(r.out),photo=photoFor('recipe',r.id);
   return `<button type="button" class="rcard" data-rc="${esc(r.id)}">
-    ${photo?`<img src="${jpegURL(photo.thumb)}" alt="" loading="lazy">`:'<span class="noPhoto" aria-hidden="true">📖</span>'}
+    ${photo?`<img src="${jpegURL(photo.thumb)}" alt="" loading="lazy">`:'<span class="noPhoto" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-7-2-10-1v14a15 15 0 0 1 10 1 15 15 0 0 1 10-1V5c-3-1-7-1-10 1v14M5.5 9H9m6 0h3.5"/></svg></span>'}
     <span><b>${esc(r.name)}</b><span class="note">${r.yq?`Rinde ${esc(rcAmount(r.yq,r.yu))} · `:''}${r.items.length} ingrediente${r.items.length!==1?'s':''}${o?` · Producto: ${esc(o.name)}`:''}</span></span>
     <span aria-hidden="true">›</span></button>`;
 }).join(''):`<div class="empty">${data.recipes.length?'Sin resultados.':'Guardá tu primera receta y después agregale una foto.'}</div>`}
@@ -1509,7 +1968,7 @@ function renderBuy(){
   if(buyView==='low')intro='<p class="note">Productos en el mínimo o por debajo, según su último conteo. Elegí cuánto pedir. Si ya llegó mercadería, hacé un nuevo conteo para volver a sugerirla.</p>';
   if(buyView==='open'&&board.manager&&ready.length)intro='<div class="buyLine" id="buyShare"><b>Revisados · '+ready.length+'</b>'+buyAction('share','','Preparar lista')+'</div>';
   if(buyView==='past')intro='<p class="note">Recibidos y cancelados · '+past.length+' de '+board.closed+' cargados</p>';
-  const empty=q?'Sin resultados en esta vista.':({open:'Sin pedidos abiertos. Usá ＋ Solicitar o revisá Sugerencias.',low:'Sin sugerencias nuevas de stock bajo.',past:'Todavía no hay pedidos cerrados.'})[buyView];
+  const empty=q?'Sin resultados en esta vista.':({open:'Sin pedidos abiertos. Tocá Solicitar o revisá Sugerencias.',low:'Sin sugerencias nuevas de stock bajo.',past:'Todavía no hay pedidos cerrados.'})[buyView];
   const expanded=Array.from($('buyContent').querySelectorAll('details[open]'),el=>el.dataset.log);
   $('buyContent').innerHTML=intro+'<div class="buyGrid">'+(rows.length?rows.map(r=>buyView==='low'?
     '<article class="panel"><div class="buyLine"><h3>'+esc(r.name)+'</h3>'+pill(status(r,r.value))+'</div>'+buyStock(r)+
@@ -1739,7 +2198,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.10 TEST · Tablas independientes · sin escritura JSON ===== */
+/* ===== v0.9.11 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -1954,7 +2413,14 @@ async function checkRemote(){
     if(epoch===cloudEpoch){pollBusy=false;if(checkAgain)queueCheck()}
   }
 }
-function cloudStatus(message){$('cloudStatus').textContent=message}
+function cloudStatus(message){
+  const connected=message.startsWith('Nube: sincronizada');
+  const status=$('cloudStatus');
+  const role=window.kitchenUserRole;
+  $('accountRole').textContent=role==='admin'?'Administrador':role==='editor'?'Editor':'';
+  status.dataset.state=connected?'ready':/sin Internet|sin conexión|error|desconectada/.test(message)?'offline':'waiting';
+  status.textContent=connected?'Sincronizado · '+(role==='admin'?'Admin':'Editor'):message.replace(/^Nube: /,'');
+}
 function showRemoteBanner(message){
   $('syncBannerText').textContent=message||'Hay cambios nuevos. Actualiza cuando termines.';
   $('syncBanner').style.display='flex';
@@ -1998,12 +2464,14 @@ function updateDraftStatus(){
     cloudPending?'Envío pendiente de confirmación · reintenta el mismo conteo':
     countLocked?'Conteo guardado · pulsa Nuevo conteo':!date?'Elige la fecha del conteo':
     conflicts(date).length?'Revisa los productos que cambiaron':
-    n?n+' cantidades en borrador · aún sin guardar':'Introduce las cantidades del conteo';
+    n?n+(n===1?' cantidad en borrador':' cantidades en borrador')+' · sin guardar':'Ingresá las cantidades que contaste';
   renderDraftReview();setBusyUI();
 }
 function setBusyUI(){
   const blocked=!cloudReady||cloudBusy||cloudLoading,date=$('stockDate').value;
   const affected=new Set(conflicts(date));
+  $('saveStock').hidden=countLocked;
+  $('newCount').classList.toggle('secondary',!countLocked);
   $('saveStock').disabled=blocked||countLocked||(!cloudPending&&(
     !date||affected.size>0||!Object.values(stockDrafts[date]||{}).some(v=>v!=='')));
   $('rcNew').disabled=blocked;
@@ -2191,6 +2659,7 @@ async function writeProductPatch(p,patch,label){
 }
 function adminControls(allowed){
   $('usersNav').hidden=$('backupNav').hidden=$('exportData').hidden=!allowed;
+  if(!allowed)setUserBadge(0);
   $('exportData').disabled=!allowed;
   $('restoreBox').hidden=$('importFile').disabled=!allowed;
   if(!allowed)restoreClear();
@@ -2243,7 +2712,7 @@ window.resetKitchenCloudSession=function(){
   cloudReady=cloudBusy=cloudLoading=countLocked=window.kitchenCloudReady=false;
   stockDrafts=Object.create(null);draftMeta=Object.create(null);
   cloudAllProducts=[];countIndex.clear();window.kitchenUserRole=null;
-  $('modal').classList.remove('on');$('modal').onclick=null;$('modal').inert=false;$('rcSearch').value='';
+  $('modal').classList.remove('on');$('modal').onclick=null;$('modal').inert=false;$('rcSearch').value='';$('productSearch').value='';toggleAddPanel(false);
   for(const id of ['modal','toasts','accessBadge','accessRequests','accessUsers','accessStatus','acBox','pHint',
       'draftReview','vAsk','vTxt','vOut','signedInEmail'])$(id).replaceChildren();
   for(const id of ['pName','newCat','stockSearch','waNum','pNote','pInit','pPack','pAlias','loginPassword',
@@ -2288,7 +2757,7 @@ async function loadAccessPanel(){
  try{const res=await timedRequest(cloudClient.rpc('kitchen_v09_admin_list'));if(res.error)throw res.error;if(epoch!==cloudEpoch)return;
    const requests=res.data.requests||[],users=res.data.users||[];
    const pending=requests.filter(r=>['pending','invite_failed','inviting'].includes(r.status)).length;
-   $('accessBadge').textContent=pending?'('+pending+')':'';
+   setUserBadge(pending);
    $('accessRequests').innerHTML=requests.length?requests.map(r=>{
      const canRetry=r.status==='inviting'&&Date.now()-Date.parse(r.decided_at)>600000;
      const actions=['pending','invite_failed'].includes(r.status)||canRetry;
@@ -2304,7 +2773,7 @@ async function loadAccessPanel(){
        esc(requestState[r.status]||r.status)+' · '+esc(emailState[event]||'Entrega sin confirmar')+esc(time)+
        '</small></div><div class="actions">'+buttons.join('')+'</div></div>';
    }).join(''):'<div class="empty">No hay solicitudes de acceso.</div>';
-   $('accessUsers').innerHTML=users.map(u=>'<div class="access-row"><div><b>'+esc(u.display_name||u.email||'Usuario')+'</b><div>'+esc(u.email||'')+'</div><small class="note">'+esc(u.role==='admin'?'Administrador':'Editor')+' · '+esc(accountState[u.access_status]||u.access_status)+(u.confirmed?' · Correo confirmado':' · Correo sin confirmar')+'</small></div><div class="actions">'+(u.role==='admin'?'':u.access_status==='approved'?'<button class="btn danger small" data-access-action="suspended" data-access-id="'+esc(u.id)+'">Suspender</button>':'<button class="btn small" data-access-action="approved" data-access-id="'+esc(u.id)+'">'+(u.access_status==='suspended'?'Reactivar':'Aprobar cuenta existente')+'</button>')+'</div></div>').join('');
+   $('accessUsers').innerHTML=users.map(u=>'<div class="access-row"><div><b>'+esc(u.display_name||u.email||'Usuario')+'</b>'+(u.display_name&&u.email&&u.display_name!==u.email?'<div>'+esc(u.email)+'</div>':'')+'<small class="note">'+esc(u.role==='admin'?'Administrador':'Editor')+' · '+esc(accountState[u.access_status]||u.access_status)+(u.confirmed?' · Correo confirmado':' · Correo sin confirmar')+'</small></div><div class="actions">'+(u.role==='admin'?'':u.access_status==='approved'?'<button class="btn danger small" data-access-action="suspended" data-access-id="'+esc(u.id)+'">Suspender</button>':'<button class="btn small" data-access-action="approved" data-access-id="'+esc(u.id)+'">'+(u.access_status==='suspended'?'Reactivar':'Aprobar cuenta existente')+'</button>')+'</div></div>').join('');
    $('accessStatus').textContent='Solicitudes actualizadas';
  }catch(e){if(epoch===cloudEpoch)$('accessStatus').textContent='No se pudieron cargar los usuarios. Actualiza la vista.'}
  finally{if(epoch===cloudEpoch)accessBusy=false}
@@ -2335,7 +2804,7 @@ $('anFilter').onchange=$('anCategory').onchange=renderAnalysis;
 $('refreshAnalysis').onclick=()=>{anCustom=false;$('anCategory').value='';$('anFilter').value='all';renderAnalysis()};
 $('goStock').onclick=()=>showTab('stock');
 $('fillDemo').onclick=null;
-// v0.9.10 · Recover missing data only. Never hydrate the live app from untrusted JSON.
+// v0.9.11 · Recover missing data only. Never hydrate the live app from untrusted JSON.
 const restoreLabels={cats:'Categorías',products:'Productos',snapshots:'Conteos',values:'Casillas de stock',
   checks:'Revisiones',recipes:'Recetas',photos:'Fotos',orders:'Pedidos',events:'Movimientos de pedidos'};
 const restoreMax=12*1024*1024;
@@ -2580,13 +3049,13 @@ $('exportData').onclick=async()=>{
   }finally{if(epoch===cloudEpoch){cloudBusy=false;$('exportData').disabled=false;setBusyUI();queueCheck()}}
 };
 $('waNum').value=data.settings.wa||'';$('waNum').oninput=()=>{data.settings.wa=$('waNum').value;persist()};
-$('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+$('todayLabel').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
 $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDashboard();renderStock();renderProducts();renderHistory();renderAnalysis();micUI();staleCheck();renderInbox();renderDashboard();renderRecipes();syncClr();updProg();
 ['inbox'].forEach(t=>{const el=document.querySelector('nav button[data-tab="'+t+'"]');el.disabled=true;el.title='Pendiente de integración'});$('micBtn').disabled=true;document.querySelectorAll('.fab').forEach(el=>el.style.display='none');$('checkFilter').disabled=true;document.querySelector('main').inert=true;setBusyUI();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <script>
-/* Supabase Auth — v0.9.10 Test: acceso, invitación y recuperación de contraseña. */
+/* Supabase Auth — v0.9.11 Test: acceso, invitación y recuperación de contraseña. */
 (function(){
   const SUPABASE_URL='https://sxuqnyyapsuwdsmkuxli.supabase.co';
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';

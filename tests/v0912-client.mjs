@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {boot} from './client-fixture.mjs';
+import {boot,wait} from './client-fixture.mjs';
 const a='2026-12-19',b='2026-12-20';
 function pick(ui,date){
   ui.el('stockDate').value=date;
@@ -96,3 +96,35 @@ test('Returning to an older draft keeps its conflict baseline and clears links o
   assert.equal(ui.el('stockDraftRows').children.length,0);
 });
 
+
+test('reloading again while the profile is offline preserves all days and the original pending request',async()=>{
+  const first=await boot();
+  pick(first,a);first.run("setStock('p0',0)");
+  pick(first,b);first.run("setStock('p1','1,5')");
+  first.db.offline=true;
+  await first.el('saveStock').click();
+  const expected=JSON.stringify(first.db.writes);
+  const offline=await boot({storage:first.storage,failLoad:true});
+  assert.equal(offline.el('retryPanel').hidden,false);
+  assert.equal(offline.run('hasDraft()'),false);
+  offline.dispatch('pagehide');
+  const retry=await boot({storage:first.storage});
+  assert.ok(row(retry,a));assert.ok(row(retry,b));
+  assert.equal(retry.db.writes.length,0);
+  await retry.el('saveStock').click();
+  assert.equal(JSON.stringify(retry.db.writes),expected);
+  assert.equal(retry.run("stockDrafts['2026-12-19'].p0"),'0');
+});
+
+test('a failed startup followed by pagehide preserves a draft until explicit discard',async()=>{
+  const first=await boot();
+  pick(first,a);first.run("setStock('p0','0')");
+  const offline=await boot({storage:first.storage,failLoad:true});
+  offline.dispatch('pagehide');
+  offline.db.failLoad=false;
+  await offline.el('retryLoad').click();
+  await wait();
+  assert.equal(offline.run("stockDrafts['2026-12-19']?.p0"),'0');
+  offline.el('newCount').click();offline.dispatch('pagehide');
+  assert.equal(offline.storage.has('kitchen-v09-draft:fixture'),false);
+});

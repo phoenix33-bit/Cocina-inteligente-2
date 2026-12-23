@@ -34,6 +34,7 @@ export async function boot({role='editor',session=true,hash='',storage=new Map()
   const elements=new Map();
   const el=k=>{if(!elements.has(k))elements.set(k,new Element(k));return elements.get(k)};
   const doc=el('document');
+  const windowEvents=new Map();
   doc.body=el('body');doc.getElementById=el;doc.createElement=id=>new Element(id);
   doc.body.classList.add('auth-locked');el('authNewPassword').hidden=true;el('usersNav').hidden=true;
   const user={id:'fixture',email:'user@example.invalid'};
@@ -81,10 +82,12 @@ export async function boot({role='editor',session=true,hash='',storage=new Map()
       getItem:k=>storage.get(k),removeItem:k=>storage.delete(k)},
     TextEncoder,crypto:webcrypto,URLSearchParams,URL,Blob,AbortSignal,navigator:{language:'es'},console,Option:class{},
     location:{hash,origin:'https://fixture.invalid',pathname:'/inventory-v09.html',search:''},history:{replaceState(){}},
-    addEventListener(){},confirm:()=>true,setInterval(){},clearTimeout,setTimeout:(fn,ms)=>ms>300?null:setTimeout(fn,ms),
+    addEventListener(k,fn){if(!windowEvents.has(k))windowEvents.set(k,[]);windowEvents.get(k).push(fn)},
+    confirm:()=>true,setInterval(){},clearTimeout,setTimeout:(fn,ms)=>ms>300?null:setTimeout(fn,ms),
     supabase:{createClient:()=>client}},{codeGeneration:{strings:false,wasm:false}});
   ctx.window=ctx;
   for(const script of scripts)script.runInContext(ctx);
   await wait();
-  return {db,doc,el,storage,run:q=>vm.runInContext(q,ctx,{timeout:5000})};
+  return {db,doc,el,storage,dispatch:(k,e={})=>windowEvents.get(k)?.forEach(fn=>fn(e)),
+    run:q=>vm.runInContext(q,ctx,{timeout:5000})};
 }

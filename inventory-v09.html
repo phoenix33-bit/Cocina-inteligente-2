@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — TEST v0.9.14</title>
+<title>Kitchen Stock Control — TEST v0.9.15</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -541,7 +541,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">TEST · v0.9.14</span></div>
+</svg><span class="testFlag">TEST · v0.9.15</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
@@ -732,7 +732,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.14 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.15 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -2077,14 +2077,18 @@ function buyLock(){
   $('buyRefresh').disabled=buySaving||buyLoading;
   $('buyContent').querySelectorAll('button').forEach(b=>b.disabled=blocked);
 }
+async function readBuyBoard(){
+  const board=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v098_orders',{p_limit:buyLimit,p_backup:false})));
+  if(!Array.isArray(board.products)||!Array.isArray(board.orders)||typeof board.manager!=='boolean')throw Error('incomplete');
+  return board;
+}
 async function buyLoad(){
   if(!cloudReady||buyLoading||buySaving||$('modal').classList.contains('on'))return false;
   const epoch=cloudEpoch;buyLoading=true;buyLock();
   $('buyStatus').textContent='Actualizando pedidos…';
   try{
-    const board=requireAccess(await timedRequest(cloudClient.rpc('kitchen_v098_orders',{p_limit:buyLimit,p_backup:false})));
+    const board=await readBuyBoard();
     if(epoch!==cloudEpoch)return false;
-    if(!Array.isArray(board.products)||!Array.isArray(board.orders))throw Error('incomplete');
     const same=JSON.stringify(board)===JSON.stringify(buyBoard);
     buyBoard=board;buyFresh=true;
     if(!same)renderBuy();
@@ -2259,6 +2263,20 @@ function buyPDF(list){
   });
   return pdfDocument(pages);
 }
+// A buyer can keep this dialog open while a colleague edits or orders an item.
+// Compare only selected lines against a fresh server response. Never silently
+// substitute another quantity or drop a product from a prepared list.
+function sameBuySelection(rows,original,latest){
+  const orders=new Map(latest.orders.map(o=>[o.id,o]));
+  const products=new Map(latest.products.map(p=>[p.id,p]));
+  const revisions=new Map(original.products.map(p=>[p.id,p.revision]));
+  return rows.every(row=>{
+    const order=orders.get(row.id),product=products.get(row.product);
+    return order&&buyReady(order,product)&&order.product===row.product&&
+      product.revision===revisions.get(row.product)&&order.version===row.version&&
+      order.count_id===row.count_id&&order.name===row.name&&order.qty===row.qty&&order.unit===row.unit;
+  });
+}
 async function buyPreview(){
   const epoch=cloudEpoch;
   if(!await buyLoad()||epoch!==cloudEpoch||!buyBoard?.manager||!$('orders').classList.contains('active')||document.hidden)return;
@@ -2267,14 +2285,52 @@ async function buyPreview(){
   buyDialog('Lista de pedido','<p class="note">Elegí los productos revisados. Solo se comparten nombre, cantidad y unidad. Después de enviar, marcá cada producto como pedido.</p>'+
     '<div id="buyChoices">'+list.map((o,i)=>'<label class="buyLine buyRow"><input type="checkbox" checked data-line="'+i+'"><span>'+esc(o.name)+'</span><b>'+esc(o.qty+' '+o.unit)+'</b></label>').join('')+'</div>'+
     '<div class="actions"><button class="btn" id="buyWA">WhatsApp</button><button class="btn secondary" id="buyPDF">Descargar PDF</button></div>');
-  function choose(fn){
-    const rows=Array.from($('buyChoices').querySelectorAll('input:checked'),el=>list[el.dataset.line]);
-    if(epoch!==cloudEpoch||!cloudReady||document.hidden)return;
+  const choices=$('buyChoices'),original=buyBoard,wa=$('buyWA'),pdf=$('buyPDF');
+  const feedback=document.createElement('p');
+  feedback.className='note';feedback.setAttribute('role','status');choices.append(feedback);
+  const current=()=>epoch===cloudEpoch&&cloudReady&&$('modal').classList.contains('on')&&
+    $('buyChoices')===choices&&$('orders').classList.contains('active');
+  let checking=false;
+  async function choose(fn){
+    if(checking||!current()||document.hidden||document.body.classList.contains('checking-access'))return;
+    const rows=Array.from(choices.querySelectorAll('input:checked'),el=>list[el.dataset.line]);
     if(!rows.length)return toast('Elegí al menos un producto.');
-    fn(rows);
+    const cycle=accessCycle;
+    checking=wa.disabled=pdf.disabled=true;
+    choices.querySelectorAll('input').forEach(el=>el.disabled=true);
+    feedback.textContent='Comprobando la lista y los permisos…';
+    try{
+      const latest=await readBuyBoard();
+      if(!current())return;
+      if(!latest.manager||!sameBuySelection(rows,original,latest)){
+        buyFresh=false;buyLock();buyDismiss();
+        toast(latest.manager?'Cambió el pedido o el stock. Revisá la lista antes de compartir.':
+          'Ya no tenés permiso para compartir pedidos.',6500);
+        return;
+      }
+      if(document.hidden||cycle!==accessCycle){
+        feedback.textContent='Volvé a elegir WhatsApp o PDF para verificar la lista.';
+        return;
+      }
+      feedback.textContent='';
+      fn(rows);
+    }catch(e){
+      if(!current())return;
+      if(e.accessDenied){window.kitchenAccessDenied?.(e.message);return}
+      feedback.textContent='No se pudo preparar la lista. Revisá la conexión y volvé a intentar.';
+    }finally{
+      checking=wa.disabled=pdf.disabled=false;
+      choices.querySelectorAll('input').forEach(el=>el.disabled=false);
+    }
   }
-  $('buyWA').onclick=()=>choose(rows=>window.open('https://wa.me/?text='+encodeURIComponent(buyMessage(rows)),'_blank','noopener,noreferrer'));
-  $('buyPDF').onclick=()=>choose(rows=>saveBlob(buyPDF(rows),'bestelling-'+today()+'.pdf'));
+  wa.onclick=()=>choose(rows=>{
+    if(navigator.userActivation?.isActive===false){
+      feedback.textContent='La verificación tardó demasiado. Tocá WhatsApp de nuevo.';
+      return;
+    }
+    window.open('https://wa.me/?text='+encodeURIComponent(buyMessage(rows)),'_blank','noopener,noreferrer');
+  });
+  pdf.onclick=()=>choose(rows=>saveBlob(buyPDF(rows),'bestelling-'+today()+'.pdf'));
 }
 $('buyNew').onclick=buyPick;$('buyTeam').onclick=buyPermissions;
 $('buyRefresh').onclick=buyLoad;$('buySearch').oninput=renderBuy;
@@ -2291,7 +2347,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.14 TEST · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.15 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -2437,7 +2493,9 @@ let remoteRefreshNeeded=false,cloudSyncTimer=null,realtimeSubscribed=false;
 let manualRefreshInProgress=false,lastVisibilityChangeAt=0,lastRevision=null,pollBusy=false,accessBusy=false,draftStorageWarned=false;
 function recoveryKey(){return cloudUser?'kitchen-v09-draft:'+cloudUser.id:null}
 function currentDraft(){return {meta:draftMeta,drafts:stockDrafts,pending:cloudPending,date:$('stockDate').value,locked:countLocked,receipt:$('countReceipt').textContent}}
-function persistRecovery(){const key=recoveryKey();if(!key)return;try{
+// During startup the account is known before the profile and draft are loaded.
+// A pagehide here must not replace the last good copy with an empty draft.
+function persistRecovery(){const key=recoveryKey();if(!key||!cloudReady)return;try{
   if(!hasDraft()&&!cloudPending&&!countLocked){sessionStorage.removeItem(key);return}
   sessionStorage.setItem(key,JSON.stringify(currentDraft()));
 }catch{if(!draftStorageWarned){draftStorageWarned=true;toast('El navegador no puede conservar el borrador al recargar. No cierres esta pestaña.',6500)}}}
@@ -2483,8 +2541,10 @@ async function reloadForRole(){
   await window.initializeKitchenCloud(client,user,draft);
   if(cloudReady&&cloudUser===user)toast('Se actualizaron tus permisos. Revisá tu cuenta en el menú.',5000);
 }
+let accessCycle=0;
 function protectScreen(){
   if(!cloudReady)return;
+  ++accessCycle;
   document.body.classList.add('checking-access');
   $('accessCheckText').textContent='Comprobando tu acceso…';
 }

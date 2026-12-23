@@ -1,9 +1,17 @@
-# Kitchen Stock Control — v0.9.14 Test
+# Kitchen Stock Control — v0.9.15 Test
 
 Updated 2026-12-23. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0914
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0915
+
+## Changes in 0.9.15 · Recovery after a failed reload and Bestelling exports
+
+- A reload before profile verification completes no longer clears the previous per-tab draft. This includes pending submissions, their original request IDs, and drafts from other dates. Explicit sign-out and suspension still clear recovery. Keep the same tab open. Closing the tab or clearing browser storage can still lose unsaved work.
+- When preparing a Bestelling WhatsApp link or a PDF, the client checks purchasing permission and all selected orders against a fresh board. A changed order, archived product or new count stops the whole export. A network failure keeps the selection so the user can retry. Closing the dialog, locking the screen or changing sessions cancels the pending export. A slow check can require another tap on WhatsApp. Nothing sends automatically or marks an order as placed.
+- No change to the database schema, Edge Function, authentication settings or v0.8. The previous preview is available in commit eef6e8ce4f527bafbba9ed216d7adc5d716b52a7.
+- Run `TZ=America/Curacao node --test tests/v09*-*.mjs` in an isolated workspace. The four SQL suites for 0.9.2, 0.9.3, 0.9.8 and 0.9.10 completed in separate rolled-back transactions against Test on 2026-12-23. A preview of the current Test backup proposed no additions.
+- Before launch, confirm the invitation with Lucas and run a real two-device Bestelling check. Open a reviewed list on one device and change a selected line on the other. The first device must block the old PDF or WhatsApp link. Reopen the list and verify the updated quantity. Review the Supabase leaked-password protection setting, duplicate inventory indexes and overlapping product update policies separately. The legacy count functions remain in Test for compatibility and should be reviewed before migration.
 
 ## Changes in 0.9.14 · Access request email
 

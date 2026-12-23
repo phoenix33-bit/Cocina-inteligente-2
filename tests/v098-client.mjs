@@ -101,7 +101,7 @@ test('prepare only checked reviewed products, no internal notes, no automatic se
   assert.doesNotMatch(a.el('modal').innerHTML,/Producto c|Nota privada/);
   a.el('buyChoices').querySelectorAll=()=>[{dataset:{line:'1'}}];
   assert.equal(a.run('window.shared'),undefined);
-  a.el('buyWA').click();a.el('buyPDF').click();
+  await a.el('buyWA').click();await a.el('buyPDF').click();
   const text=Buffer.from(await a.run('pdf.arrayBuffer()')).toString('latin1');
   for(const v of [text,a.run('shared')]){
     assert.match(v,/Producto b/);assert.match(v,/4 kg/);
@@ -151,4 +151,76 @@ test('multi-line rows receive one background before the text is drawn',async()=>
   const start=text.indexOf('(CANTIDAD)'),end=text.indexOf('(1 producto)');
   assert.ok(start>=0&&end>start);
   assert.equal(text.slice(start,end).match(/523 (?!1 )\d+ re f/g).length,1);
+});
+
+async function openList(){
+  const a=await setup('editor');
+  a.doc.board.manager=true;
+  a.doc.board.orders=[order('a','reviewed'),order('b','reviewed')];
+  a.doc.exports=[];
+  a.run("window.open=url=>document.exports.push(decodeURIComponent(url));saveBlob=()=>document.exports.push('PDF')");
+  await a.run('buyPreview()');
+  a.el('buyChoices').querySelectorAll=()=>[{dataset:{line:'0'}}];
+  return a;
+}
+test('a buyer losing permission while the preview is open cannot export',async()=>{
+  const a=await openList();
+  a.doc.board.manager=false;
+  await a.el('buyWA').click();await wait();
+  assert.deepEqual(a.doc.exports,[]);
+  assert.equal(a.el('modal').classList.contains('on'),false);
+  assert.doesNotMatch(a.el('buyContent').innerHTML,/Preparar lista/);
+});
+test('a changed selection blocks the entire order export even with the preview open',async()=>{
+  for(const change of [b=>b.orders[0].state='ordered',b=>b.orders[0].version++,
+    b=>b.orders[0].qty++,b=>b.orders.shift(),b=>b.products[0].count_id='later',
+    b=>b.products[0].revision++,b=>b.products.shift()]){
+    const a=await openList();change(a.doc.board);
+    await a.el('buyPDF').click();
+    assert.deepEqual(a.doc.exports,[]);
+    assert.equal(a.doc.calls.length,0);
+    assert.equal(a.el('modal').classList.contains('on'),false);
+  }
+});
+test('offline preview keeps the selection and allows a single retry despite unrelated changes',async()=>{
+  const a=await openList();a.doc.fail=true;
+  await a.el('buyPDF').click();
+  assert.deepEqual(a.doc.exports,[]);
+  assert.equal(a.el('modal').classList.contains('on'),true);
+  a.doc.fail=false;a.doc.board.orders[1].state='ordered';
+  await Promise.all([a.el('buyWA').click(),a.el('buyPDF').click()]);
+  assert.equal(a.doc.exports.length,1);
+  assert.match(a.doc.exports[0],/Producto a/);
+  assert.doesNotMatch(a.doc.exports[0],/Producto b/);
+});
+test('an export response arriving after closing, locking or signing out does nothing',async()=>{
+  for(const action of ['buyDismiss()','protectScreen()','resetKitchenCloudSession()']){
+    const a=await openList();
+    a.run('const normalRead=cloudClient.rpc;cloudClient.rpc=()=>new Promise(resolve=>window.finishExport=resolve)');
+    const checking=a.el('buyPDF').click();
+    a.run('cloudClient.rpc=normalRead');
+    a.run(action);
+    a.run('finishExport({data:document.board})');
+    await checking;assert.deepEqual(a.doc.exports,[]);
+  }
+});
+
+test('a suspended session during export closes the list and clears local order data',async()=>{
+  const a=await openList();
+  a.run("cloudClient.rpc=async()=>({error:{code:'42501'}})");
+  await a.el('buyPDF').click();
+  assert.deepEqual(a.doc.exports,[]);
+  assert.equal(a.run('buyBoard'),null);
+  assert.equal(a.run('cloudReady'),false);
+  assert.equal(a.el('modal').classList.contains('on'),false);
+});
+test('a slow check asks for a fresh tap if browser activation has expired',async()=>{
+  const a=await openList();
+  a.run('navigator.userActivation={isActive:false}');
+  await a.el('buyWA').click();
+  assert.deepEqual(a.doc.exports,[]);
+  a.run('navigator.userActivation.isActive=true');
+  await a.el('buyWA').click();
+  assert.equal(a.doc.exports.length,1);
+  assert.match(a.doc.exports[0],/4 kg/);
 });

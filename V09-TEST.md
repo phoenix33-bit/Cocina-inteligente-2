@@ -13,6 +13,13 @@ https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inven
 - Run TZ=America/Curacao node --test tests/v09*-*.mjs. The new tests/v0916-test.sql checks the database rules with a temporary product, including duplicate requests, a retried receipt, a partial cancellation and a stale delivery. Run the whole transaction in TEST with its final rollback. Do not use production.
 - The admin and editor test used normal and incognito sessions. Lucas and an independent second device remain pending. No supplier grouping or truck alerts were added.
 
+### Supabase Test performance review · 2026-12-24
+
+- Applied migration 20261224070659_kitchen_v0916_performance_test.sql on Kitchen Stock Control - Test only. This shared Test database keeps the original idx_values_product and its composite primary key. Two duplicate single-column indexes were removed. The two permissive product UPDATE policies are combined with the same OR conditions for both the old and new rows. Editors may update active products only. Admins retain archive and restore rights. No changes to grants or v0.8 functions.
+- The project must already have the expected Test migration, exact policies, RLS and three matching indexes. A busy table aborts the change. Do not replay the migration on production. If a rollback is required in Test, use a separate atomic migration after checking the live definitions. Restore the two previous UPDATE policies with their original USING and WITH CHECK expressions before removing products_update_team, and recreate inventory_values_product_id_idx and kitchen_v09_inventory_values_product_idx on public.inventory_values(product_id).
+- Passed all 111 client tests. The TEST suites for 0.9.2, 0.9.3, 0.9.8, 0.9.10 and 0.9.16 passed in separate transactions that rolled back. Previewing recovery against the current backup proposed zero additions. Counts stayed at 30 snapshots, 53 stock values, 5 orders and 16 events. The 5 kg chicken request remained open.
+- Supabase reported no performance or health warnings after the migration. Leaked password protection remains disabled. No account plan or Auth setting changed.
+
 ## Changes in 0.9.15 · Recovery after a failed reload and Bestelling exports
 
 - A reload before profile verification completes no longer clears the previous per-tab draft. This includes pending submissions, their original request IDs, and drafts from other dates. Explicit sign-out and suspension still clear recovery. Keep the same tab open. Closing the tab or clearing browser storage can still lose unsaved work.

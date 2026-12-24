@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — TEST v0.9.15</title>
+<title>Kitchen Stock Control — TEST v0.9.16</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -175,6 +175,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .buyGrid h3{font-size:16px;flex:1;min-width:105px}
 .buyGrid .btn,.buyBox .btn,#orders .btn{min-height:42px;font-size:14px}
 .buyQty{font-size:19px;font-weight:750;color:var(--green);margin-top:6px}
+.buyBalance{display:grid;gap:4px;margin-top:6px;font-size:15px;font-variant-numeric:tabular-nums}
+.buyBalance .cancelled{color:#963030}
+.buyBox #buyUnitHint{margin:0;font-size:14px}
 .buyGrid details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
 .buyGrid summary{cursor:pointer;color:var(--green);font-weight:650}
 .buyGrid ol{padding-left:18px}
@@ -541,7 +544,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">TEST · v0.9.15</span></div>
+</svg><span class="testFlag">TEST · v0.9.16</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
@@ -732,7 +735,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.15 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.16 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -2027,6 +2030,22 @@ function buyHistory(o){
       (e.note?'<br>'+esc(e.note):'')+'</li>';
   }).join('')+'</ol></details>';
 }
+function buyAmounts(o,action){
+  const cancelling=action==='cancel';
+  const amount=n=>esc(n+' '+o.unit);
+  const label=o.state==='requested'?'Solicitud':o.state==='reviewed'?'Revisado':o.state==='cancelled'&&!o.received?'Total':'Pedido';
+  const detail=[];
+  if(o.received)detail.push('<span>Recibido · '+amount(o.received)+'</span>');
+  if(cancelling||o.state==='cancelled'){
+    const balance=cancelling?'Saldo a cancelar':'Saldo cancelado';
+    detail.push('<b class="cancelled">'+balance+' · '+amount(buyLeft(o))+'</b>');
+  }else if(o.state==='ordered'||o.state==='partial'){
+    const left=!action&&o.state==='partial'?'Faltan ':'Pendiente · ';
+    detail.push('<b>'+left+amount(buyLeft(o))+'</b>');
+  }
+  return '<div class="buyQty">'+label+' · '+amount(o.qty)+'</div>'+
+    (detail.length?'<div class="buyBalance">'+detail.join('')+'</div>':'');
+}
 function buyCard(o){
   const p=buyProduct(o.product),closed=buyClosed(o),buttons=[];
   const review=['requested','reviewed'].includes(o.state),waiting=['ordered','partial'].includes(o.state);
@@ -2041,8 +2060,7 @@ function buyCard(o){
   const hint=p&&o.state==='reviewed'&&!buyReady(o,p)?'<div class="alert">Cambió el producto o su conteo. Revisar de nuevo.</div>':'';
   return '<article class="panel"><div class="buyLine"><h3>'+esc(o.name)+'</h3><span class="pill '+
     (o.state==='cancelled'?'out':['requested','partial'].includes(o.state)?'low':'ok')+'">'+buyLabels[o.state]+'</span></div>'+
-    '<div class="buyQty">'+esc(o.qty+' '+o.unit)+'</div>'+
-    (o.received?'<div>Recibido '+esc(o.received+' '+o.unit)+(o.state==='partial'?' · <b>Faltan '+esc(buyLeft(o)+' '+o.unit)+'</b>':'')+'</div>':'')+
+    buyAmounts(o)+
     (o.note?'<div>'+esc(o.note)+'</div>':'')+(closed?'':buyStock(p))+hint+
     '<div class="note">'+buyTime(o.updated_at)+' · '+esc(o.events.at(-1)?.actor)+'</div>'+
     (buttons.length?'<div class="actions">'+buttons.join('')+'</div>':'')+buyHistory(o)+'</article>';
@@ -2135,6 +2153,13 @@ function buyQuantity(raw){
   const s=String(raw).trim().replace(',','.');
   return /^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(s)&&Number(s)>0&&Number(s)<=1000000?Number(s):null;
 }
+function buyUnitWarning(p,o,selected){
+  if(!buyUnits.includes(selected))return '';
+  const changed=o&&selected!==o.unit;
+  if(!changed&&selected===p.unit)return '';
+  const message=changed?'Cambiás la compra de '+o.unit+' a '+selected:'Compra en '+selected;
+  return message+' · Stock en '+p.unit+(p.unit.endsWith('.')?' ':'. ')+'La cantidad no se convierte automáticamente.';
+}
 function buyForm(action,key){
   const o=action==='request'?null:buyBoard.orders.find(x=>x.id===key);
   const p=buyProduct(o?o.product:key);
@@ -2145,23 +2170,32 @@ function buyForm(action,key){
   if(o)Object.assign(payload,{id:o.id,version:o.version});
   if(entry||action==='order')Object.assign(payload,{product:p.id,revision:p.revision,count_id:p.count_id});
   const instructions={
-    request:'¿Cuánto hace falta pedir?',review:'Confirmá la cantidad y la unidad de compra.',
+    request:'¿Cuánto hace falta pedir?',review:'Revisá cuánto vas a pedir. Cuando llegue la mercadería, usá «Registrar recepción».',
     order:'Confirmá solo si ya hiciste el pedido. Este botón no envía mensajes.',
     receive:'Ingresá solo lo que llegó ahora. El stock se actualiza con un nuevo conteo.',
     cancel:'Se cerrará este pedido. Las recepciones anteriores quedarán en el historial.'
   };
   buyDialog(labels[action],'<h3 style="margin-top:14px">'+esc(entry?p.name:o.name)+'</h3>'+
-    (o?'<div class="buyQty">'+esc(o.qty+' '+o.unit)+'</div>':'')+
-    buyStock(p)+(receipt?'<b>Pendiente · '+esc(buyLeft(o)+' '+o.unit)+'</b>':'')+
+    (o?buyAmounts(o,action):'')+
+    buyStock(p)+
     '<p class="note">'+instructions[action]+'</p>'+
-    (entry||receipt?'<div class="formgrid"><label>'+(entry?'Cantidad':'Llegó ahora')+
+    (entry||receipt?'<div class="formgrid"><label>'+(entry?'Cantidad a pedir':'Llegó ahora')+
       '<input id="buyQty" inputmode="decimal" placeholder="0" value="'+(entry&&o?o.qty:'')+'"></label>'+
-      (entry?'<label>Unidad<select id="buyUnit">'+(buyUnits.includes(unit)?'':'<option value="">Elegir</option>')+
-        buyUnits.map(u=>'<option'+(u===unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label>':
-        '<label>Unidad<input disabled value="'+esc(unit)+'"></label>')+
+      (entry?'<label>Unidad de compra<select id="buyUnit" aria-describedby="buyUnitHint">'+(buyUnits.includes(unit)?'':'<option value="">Elegir</option>')+
+        buyUnits.map(u=>'<option'+(u===unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label>'+
+        '<div class="wide alert" role="status" id="buyUnitHint" hidden></div>':
+        '<label>Unidad de compra<input disabled value="'+esc(unit)+'"></label>')+
       (entry?'<label class="wide">Nota para el equipo (opcional)<input id="buyNote" maxlength="200" placeholder="Ej. caja de 5 kg" value="'+esc(o?.note)+'"></label>':
        '<button class="btn secondary wide" id="buyAll">Llegó todo lo pendiente</button>')+'</div>':'')+
     '<div role="status" id="buyFeedback" class="note"></div><div class="actions"><button class="btn '+(action==='cancel'?'danger':'')+'" id="buySave">'+labels[action]+'</button></div>');
+  if(entry){
+    const select=$('buyUnit'),hint=$('buyUnitHint');
+    select.onchange=()=>{
+      hint.textContent=buyUnitWarning(p,o,select.value);
+      hint.hidden=!hint.textContent;
+    };
+    select.onchange();
+  }
   if(receipt){
     $('buyQty').oninput=()=>{
       const q=buyQuantity($('buyQty').value),left=buyLeft(o);
@@ -2177,6 +2211,9 @@ function buyForm(action,key){
       if(entry){
         payload.unit=$('buyUnit').value;payload.note=$('buyNote').value.trim();
         if(!buyUnits.includes(payload.unit))return toast('Elegí una unidad de compra.');
+        const warning=buyUnitWarning(p,o,payload.unit);
+        const prompt=action==='request'?'¿Solicitar ':'¿Guardar la revisión de ';
+        if(warning&&!confirm(prompt+payload.qty+' '+payload.unit+' de '+p.name+'?\n\n'+warning))return;
       }
     }
     return buySend({...payload,token:crypto.randomUUID()});
@@ -2347,7 +2384,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.15 TEST · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.16 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed

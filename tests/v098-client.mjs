@@ -224,3 +224,67 @@ test('a slow check asks for a fresh tap if browser activation has expired',async
   assert.equal(a.doc.exports.length,1);
   assert.match(a.doc.exports[0],/4 kg/);
 });
+test('purchase unit defaults to stock, warns on differences and allows returning to kg',async()=>{
+  const a=await setup('editor');
+  a.run("buyForm('request','a')");
+  assert.match(a.el('modal').innerHTML,/Unidad de compra[\s\S]*<option selected>kg<\/option>/);
+  a.el('buyUnit').value='unid.';a.el('buyUnit').onchange();
+  assert.equal(a.el('buyUnitHint').hidden,false);
+  assert.match(a.el('buyUnitHint').textContent,/unid\..*kg/);
+  a.el('buyUnit').value='kg';a.el('buyUnit').onchange();
+  assert.equal(a.el('buyUnitHint').hidden,true);
+  a.run("confirm=()=>{throw Error('unexpected prompt')}");
+  a.el('buyQty').value='5';
+  await a.el('buySave').click();
+  assert.equal(a.doc.calls[0].unit,'kg');
+});
+test('fish ordered by piece and counted by weight requires explicit acknowledgement and never converts stock',async()=>{
+  const a=await setup('editor');
+  a.run("buyForm('request','a');confirm=msg=>{document.confirmation=msg;return false}");
+  a.el('buyUnit').value='unid.';a.el('buyQty').value='5';
+  await a.el('buySave').click();
+  assert.equal(a.doc.calls.length,0);
+  assert.match(a.doc.confirmation,/5 unid\..*kg/s);
+  assert.equal(a.el('modal').classList.contains('on'),true);
+  a.run("confirm=()=>true");
+  await a.el('buySave').click();
+  assert.equal(a.doc.calls[0].unit,'unid.');assert.equal(a.doc.calls[0].qty,5);
+  assert.equal(a.db.writes.length,0);
+});
+test('review validates a changed unit even when switching back to the stock unit',async()=>{
+  const a=await setup();
+  a.doc.board.orders=[order('a','requested',{unit:'cajas'})];await a.run('buyLoad()');
+  a.run("buyForm('review','oa');confirm=msg=>{document.confirmation=msg;return false}");
+  assert.match(a.el('modal').innerHTML,/Cantidad a pedir/);
+  a.el('buyUnit').value='kg';a.el('buyQty').value='4';
+  await a.el('buySave').click();
+  assert.equal(a.doc.calls.length,0);
+  assert.match(a.doc.confirmation,/cajas/);
+  assert.match(a.doc.confirmation,/4 kg/);
+});
+test('receipt uses the purchase unit, makes totals clear and submits only the quantity just delivered',async()=>{
+  const a=await setup();
+  a.doc.board.orders=[order('a','partial',{unit:'unid.',qty:5,received:2})];await a.run('buyLoad()');
+  a.run("buyForm('receive','oa')");
+  const html=a.el('modal').innerHTML;
+  for(const part of ['Pedido · 5 unid.','Recibido · 2 unid.','Pendiente · 3 unid.','Llegó ahora','Último conteo','2 kg'])assert.ok(html.includes(part),part);
+  assert.doesNotMatch(html,/id="buyUnit"/);
+  a.el('buyQty').value='1';await a.el('buySave').click();
+  assert.equal(a.doc.calls[0].qty,1);assert.equal(a.doc.calls[0].action,'receive');
+  assert.equal(a.db.writes.length,0);
+});
+test('cancel only outstanding balance and retain history in original purchase units',async()=>{
+  const a=await setup();
+  const row=order('a','partial',{unit:'unid.',qty:5,received:2});
+  a.doc.board.orders=[row];await a.run('buyLoad()');
+  a.run("buyForm('cancel','oa')");
+  assert.match(a.el('modal').innerHTML,/Saldo a cancelar · 3 unid\./);
+  assert.match(a.el('modal').innerHTML,/Recibido · 2 unid\./);
+  row.state='cancelled';row.events=[{at,state:'cancelled',action:'cancel',qty:5,received:2,unit:'unid.'}];
+  a.run("buyDismiss()");await wait();a.run("buyView='past';renderBuy()");
+  const html=a.el('buyContent').innerHTML;
+  assert.match(html,/Saldo cancelado · 3 unid\./);
+  assert.match(html,/Recibido · 2 unid\./);
+  assert.doesNotMatch(html,/Faltan|Cancelar saldo/);
+  assert.equal(a.run("buyCard({...buyBoard.orders[0],qty:1.1,received:0.9}).includes('Saldo cancelado · 0.2 unid.')"),true);
+});

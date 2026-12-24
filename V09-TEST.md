@@ -1,9 +1,17 @@
-# Kitchen Stock Control — v0.9.15 Test
+# Kitchen Stock Control — v0.9.16 Test
 
-Updated 2026-12-23. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
+Updated 2026-12-24. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.
 
 ## Preview
-https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0915
+https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0916
+
+## Changes in 0.9.16 · Purchase units and cancelled balances
+
+- Bestelling distinguishes the amount to order from the latest stock count. The request defaults to the stock unit when supported. When purchase and stock units differ, check the highlighted message and confirm the quantity. A review also checks changes to an existing purchase unit. Declining keeps the form open. The app never infers the weight of a piece or converts the typed number.
+- A review sets the total to buy. Use Registrar recepción for a delivery, in the original purchase unit. A partial cancellation shows the received quantity and the exact amount being cancelled separately. The history calculates the cancelled balance from the recorded quantities. This changes neither old records nor stock.
+- Mobile checks on simulated data at widths of 320, 360, 390 and 412 CSS pixels covered requests, review, receipt, cancellation and history. Manual follow-up in TEST can use the completed fish order under Historial. Its five pieces include two received and three cancelled. The latest inventory count remains in kg.
+- Run TZ=America/Curacao node --test tests/v09*-*.mjs. The new tests/v0916-test.sql checks the database rules with a temporary product, including duplicate requests, a retried receipt, a partial cancellation and a stale delivery. Run the whole transaction in TEST with its final rollback. Do not use production.
+- The admin and editor test used normal and incognito sessions. Lucas and an independent second device remain pending. No supplier grouping or truck alerts were added.
 
 ## Changes in 0.9.15 · Recovery after a failed reload and Bestelling exports
 

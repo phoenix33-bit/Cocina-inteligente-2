@@ -1,0 +1,21 @@
+[build]
+  command = "node build.mjs"
+  publish = "public"
+
+[build.processing.html]
+  pretty_urls = false
+
+[[redirects]]
+  from = "/"
+  to = "/inventory-v09.html"
+  status = 302
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "private, no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    X-Robots-Tag = "noindex, nofollow"

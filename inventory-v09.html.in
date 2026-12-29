@@ -277,6 +277,14 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 .auth-field{font-size:14px;color:#354c42}
 .auth-field input{font-weight:400;border-color:#ccdbd1;background:#fff;color:var(--ink)}
 .auth-field input:focus{outline-color:#15674924;border-color:var(--green)}
+.password-wrap{position:relative;display:block}
+.password-wrap input{padding-inline-end:54px}
+.password-toggle{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--green);cursor:pointer;padding:0}
+.password-toggle:hover{background:#e6f2eb}
+.password-toggle:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.password-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.password-toggle .password-slash{display:none}
+.password-toggle[aria-pressed="true"] .password-slash{display:block}
 .auth-submit{background:var(--green);color:white;font-size:16px}
 .auth-link{color:var(--green);font-size:14px}
 .auth-foot{color:var(--muted);font-size:12px}
@@ -550,7 +558,12 @@ footer{font-size:12px;margin-top:24px;color:#607168}
     <div class="testNote">Inventario real de cocina. Acceso exclusivo del equipo autorizado.</div>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
-      <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
+      <div class="auth-field"><label for="loginPassword">Contraseña</label><div class="password-wrap">
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+        <button id="toggleLoginPassword" type="button" class="password-toggle" aria-controls="loginPassword" aria-label="Mostrar contraseña" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/><path class="password-slash" d="m4 4 16 16"/></svg>
+        </button>
+      </div></div>
       <button class="auth-submit" id="loginButton" type="submit">Iniciar sesión</button>
     </form>
     <div class="auth-error" id="authError" role="alert"></div>
@@ -3386,6 +3399,15 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   }
   const $auth=id=>document.getElementById(id);
   const form=$auth('loginForm'),button=$auth('loginButton'),errorBox=$auth('authError'),notice=$auth('authNotice');
+  const loginPassword=$auth('loginPassword'),passwordToggle=$auth('toggleLoginPassword');
+  function revealLoginPassword(visible){
+    loginPassword.type=visible?'text':'password';
+    passwordToggle.setAttribute('aria-pressed',String(visible));
+    passwordToggle.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');
+  }
+  passwordToggle.addEventListener('click',()=>revealLoginPassword(loginPassword.type!=='text'));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)revealLoginPassword(false)});
+  window.addEventListener('pagehide',()=>revealLoginPassword(false));
   let client=null,authGeneration=0;
   // Capture the invite/recovery type before Supabase consumes the URL fragment.
   const authHash=new URLSearchParams(window.location.hash.replace(/^#/,'')),authQuery=new URLSearchParams(window.location.search);
@@ -3399,6 +3421,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   function showNotice(message){notice.textContent=message;notice.style.display='block';errorBox.style.display='none'}
   function clearMessages(){notice.style.display='none';errorBox.style.display='none'}
   function displayMode(mode){
+    revealLoginPassword(false);
     $auth('retryLogout').hidden=true;
     $auth('retryPanel').hidden=mode!=='retry';form.hidden=mode!=='login';
     $auth('authLoginActions').hidden=mode!=='login';
@@ -3436,6 +3459,8 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     window.resetKitchenCloudSession();displayMode('login');busyLogin(false);
   });
   function busyLogin(busy){
+    if(busy)revealLoginPassword(false);
+    passwordToggle.disabled=busy;
     button.disabled=busy;button.textContent=busy?'Comprobando…':'Iniciar sesión';
     $auth('forgotPassword').disabled=$auth('requestAccess').disabled=busy;
     $auth('retryLogout').disabled=busy;

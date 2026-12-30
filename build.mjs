@@ -50,4 +50,4 @@ if (app.includes('@@KSC_')) throw Error('La plantilla tiene valores pendientes.'
 const output = new URL('./public/', import.meta.url);
 await mkdir(output);
 await writeFile(new URL('inventory-v09.html', output), app, {flag:'wx'});
-console.log('Kitchen Stock Control v0.9.16 · ' + (isNetlify ? 'Netlify' : 'Vercel') + ' · public/inventory-v09.html');
+console.log('Kitchen Stock Control v0.9.17 · ' + (isNetlify ? 'Netlify' : 'Vercel') + ' · public/inventory-v09.html');

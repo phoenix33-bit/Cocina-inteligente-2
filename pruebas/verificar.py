@@ -71,7 +71,7 @@ class Web(unittest.TestCase):
             self.assertIn("redirectTo:window.location.origin+'" + PAGE + "'", html)
             self.assertNotIn("@@KSC_", html)
             self.assertIn(PUBLIC, html)
-            self.assertIn("PROD v0.9.16", html)
+            self.assertIn("PROD v0.9.17", html)
             return html
 
     def test_comparacion(self):

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — PROD v0.9.16</title>
+<title>Kitchen Stock Control — PROD v0.9.17</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -552,7 +552,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">PROD · v0.9.16</span></div>
+</svg><span class="testFlag">PROD · v0.9.17</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Inventario real de cocina. Acceso exclusivo del equipo autorizado.</div>
@@ -583,8 +583,18 @@ footer{font-size:12px;margin-top:24px;color:#607168}
     <div class="auth-password-section" id="authNewPassword" hidden>
       <p class="auth-help" id="passwordSetupHelp">Introduce una contraseña nueva para tu cuenta.</p>
       <form id="newPasswordForm">
-        <label class="auth-field">Contraseña nueva<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
-        <label class="auth-field">Repetir contraseña<input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+        <div class="auth-field"><label for="newPassword">Contraseña nueva</label><div class="password-wrap">
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button id="toggleNewPassword" type="button" class="password-toggle" aria-controls="newPassword" aria-label="Mostrar contraseña nueva" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/><path class="password-slash" d="m4 4 16 16"/></svg>
+          </button>
+        </div></div>
+        <div class="auth-field"><label for="confirmNewPassword">Repetir contraseña</label><div class="password-wrap">
+          <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button id="toggleConfirmNewPassword" type="button" class="password-toggle" aria-controls="confirmNewPassword" aria-label="Mostrar confirmación de contraseña" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/><path class="password-slash" d="m4 4 16 16"/></svg>
+          </button>
+        </div></div>
         <button type="submit" class="auth-submit" id="saveNewPasswordButton">Guardar contraseña nueva</button>
       </form>
     </div>
@@ -748,7 +758,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · PROD v0.9.16 · Inventario de cocina</footer>
+<footer>Kitchen Stock Control · PROD v0.9.17 · Inventario de cocina</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -2397,7 +2407,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.16 PROD · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.17 PROD · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -3399,15 +3409,25 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   }
   const $auth=id=>document.getElementById(id);
   const form=$auth('loginForm'),button=$auth('loginButton'),errorBox=$auth('authError'),notice=$auth('authNotice');
-  const loginPassword=$auth('loginPassword'),passwordToggle=$auth('toggleLoginPassword');
-  function revealLoginPassword(visible){
-    loginPassword.type=visible?'text':'password';
-    passwordToggle.setAttribute('aria-pressed',String(visible));
-    passwordToggle.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');
+  function bindPasswordVisibility(inputId,toggleId,label){
+    const input=$auth(inputId),toggle=$auth(toggleId);
+    function reveal(visible){
+      input.type=visible?'text':'password';
+      toggle.setAttribute('aria-pressed',String(visible));
+      toggle.setAttribute('aria-label',(visible?'Ocultar ':'Mostrar ')+label);
+    }
+    function setBusy(busy){if(busy)reveal(false);toggle.disabled=busy}
+    reveal(false);
+    toggle.addEventListener('click',()=>{if(!toggle.disabled)reveal(input.type!=='text')});
+    return {hide:()=>reveal(false),setBusy};
   }
-  passwordToggle.addEventListener('click',()=>revealLoginPassword(loginPassword.type!=='text'));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)revealLoginPassword(false)});
-  window.addEventListener('pagehide',()=>revealLoginPassword(false));
+  const loginVisibility=bindPasswordVisibility('loginPassword','toggleLoginPassword','contraseña');
+  const newVisibility=bindPasswordVisibility('newPassword','toggleNewPassword','contraseña nueva');
+  const confirmVisibility=bindPasswordVisibility('confirmNewPassword','toggleConfirmNewPassword','confirmación de contraseña');
+  function hidePasswords(){loginVisibility.hide();newVisibility.hide();confirmVisibility.hide()}
+  function busyNewPassword(busy){newVisibility.setBusy(busy);confirmVisibility.setBusy(busy)}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePasswords()});
+  window.addEventListener('pagehide',hidePasswords);
   let client=null,authGeneration=0;
   // Capture the invite/recovery type before Supabase consumes the URL fragment.
   const authHash=new URLSearchParams(window.location.hash.replace(/^#/,'')),authQuery=new URLSearchParams(window.location.search);
@@ -3421,7 +3441,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   function showNotice(message){notice.textContent=message;notice.style.display='block';errorBox.style.display='none'}
   function clearMessages(){notice.style.display='none';errorBox.style.display='none'}
   function displayMode(mode){
-    revealLoginPassword(false);
+    hidePasswords();
     $auth('retryLogout').hidden=true;
     $auth('retryPanel').hidden=mode!=='retry';form.hidden=mode!=='login';
     $auth('authLoginActions').hidden=mode!=='login';
@@ -3459,8 +3479,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     window.resetKitchenCloudSession();displayMode('login');busyLogin(false);
   });
   function busyLogin(busy){
-    if(busy)revealLoginPassword(false);
-    passwordToggle.disabled=busy;
+    loginVisibility.setBusy(busy);
     button.disabled=busy;button.textContent=busy?'Comprobando…':'Iniciar sesión';
     $auth('forgotPassword').disabled=$auth('requestAccess').disabled=busy;
     $auth('retryLogout').disabled=busy;
@@ -3578,10 +3597,13 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     }finally{send.disabled=false;send.textContent='Enviar enlace de recuperación'}
   });
   $auth('newPasswordForm').addEventListener('submit',async event=>{
-    event.preventDefault();clearMessages();
+    event.preventDefault();
+    const save=$auth('saveNewPasswordButton');
+    if(save.disabled)return;
+    clearMessages();hidePasswords();
     const password=$auth('newPassword').value;
     if(password!==$auth('confirmNewPassword').value){showError('Las contraseñas no coinciden.');return}
-    const save=$auth('saveNewPasswordButton');save.disabled=true;save.textContent='Guardando…';
+    save.disabled=true;busyNewPassword(true);save.textContent='Guardando…';
     try{
       const {error}=await client.auth.updateUser({password});
       if(error)throw error;
@@ -3598,7 +3620,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
       showNotice(invited?'Cuenta activada. Ya puedes iniciar sesión con tu nueva contraseña.':
         'Contraseña actualizada. Ahora inicia sesión con tu contraseña nueva.');
     }catch(error){showError('No se pudo actualizar la contraseña: '+error.message)}
-    finally{save.disabled=false;save.textContent='Guardar contraseña nueva'}
+    finally{save.disabled=false;busyNewPassword(false);save.textContent='Guardar contraseña nueva'}
   });
   async function signOutHere(retry){
     if(signingOut||authenticating||((hasDraft()||cloudPending)&&!confirm('Hay conteos sin confirmar. ¿Cerrar sesión y descartar todos los borradores de esta pestaña?')))return;

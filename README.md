@@ -1,4 +1,4 @@
-# Kitchen Stock Control · 0.9.16
+# Kitchen Stock Control · 0.9.17
 
 La rama `produccion` contiene la web para Netlify y Vercel. El catálogo, las cuentas y las funciones del servidor se administran por separado en Supabase. Este repositorio es público. Mantené las claves, archivos de respaldo y datos operativos fuera del repositorio.
 
@@ -24,6 +24,7 @@ Con Node.js 22 o posterior y Python 3.11 o posterior, ejecutar en la raíz
 
 ```sh
 python3 pruebas/verificar.py
+node --test pruebas/password-visibility.mjs
 ```
 
 Las pruebas usan valores ficticios y carpetas temporales. No realizan conexiones externas ni migraciones.

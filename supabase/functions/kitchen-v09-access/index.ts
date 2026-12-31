@@ -11,8 +11,9 @@ const publishable = envKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
 const redirect = Deno.env.get("KITCHEN_V09_REDIRECT_URL") || "https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html";
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(url, secret, options);
+const appOrigin = new URL(redirect).origin;
 const headers = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": appOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
@@ -131,12 +132,34 @@ Deno.serve(async (req) => {
     const bytes = new Uint8Array(length); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
     let input; try { input = JSON.parse(new TextDecoder().decode(bytes)); } catch { return reply({ error: "Datos inválidos" }, 400); }
     if (!input || typeof input !== "object") return reply({ error: "Datos inválidos" }, 400);
-    if (input.action === "request") {
-      if (typeof input.name !== "string" || typeof input.email !== "string") return reply({ error: "Completa nombre y correo" }, 400);
-      const { data, error } = await admin.rpc("kitchen_v09_submit", { p_name: input.name, p_email: input.email });
-      if (error) return reply({ error: error.code === "54000" ? "Hay muchas solicitudes. Vuelve a intentarlo más tarde." : "No se pudo recibir la solicitud." }, error.code === "54000" ? 429 : 400);
+    if (input.action === "ticket" || input.action === "request") {
+      // Origin checks protect browsers. Admission and quotas are enforced separately in Postgres.
+      if (req.headers.get("origin") !== appOrigin)
+        return reply({ error: "Abrí la aplicación desde su dirección habitual." }, 403);
+      const limit = () => reply({ error: "Hay muchas solicitudes. Vuelve a intentarlo más tarde." }, 429);
+      if (input.action === "ticket") {
+        const { data, error } = await admin.rpc("kitchen_v0918_ticket");
+        if (error?.code === "54000") return limit();
+        if (error || typeof data !== "string" || !uuid.test(data))
+          return reply({ error: "Verificación no disponible." }, 503);
+        return reply({ ticket: data });
+      }
+      if (typeof input.ticket !== "string" || !uuid.test(input.ticket))
+        return reply({ error: "Reinicia la verificación." }, 409);
+      if (input.website !== "") return reply({ ok: true });
+      if (typeof input.name !== "string" || typeof input.email !== "string" ||
+          input.name.trim().length < 2 || input.name.length > 120 || input.email.length > 254 ||
+          /[\x00-\x1f\x7f]/.test(input.name + input.email) ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()))
+        return reply({ error: "Revisa el nombre y el correo." }, 400);
+      const { data, error } = await admin.rpc("kitchen_v0918_request", {
+        p_ticket: input.ticket, p_name: input.name.trim(), p_email: input.email.trim(),
+      });
+      if (error?.code === "54000") return limit();
+      if (error?.code === "KC918") return reply({ error: "Reinicia la verificación." }, 409);
+      if (error) return reply({ error: "No se pudo recibir la solicitud." }, error.code === "22023" ? 400 : 503);
       if (data) {
-        // The request already exists. Keep its response opaque even on a tracking outage.
+        // Only new requests return an ID. A delivery failure must not reveal request status.
         try { await notifyAdmin(data); } catch { console.warn("Notification status could not be recorded."); }
       }
       // Same response for duplicates; do not disclose accounts or request existence.

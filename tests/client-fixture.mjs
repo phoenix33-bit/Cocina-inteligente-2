@@ -16,7 +16,11 @@ class Element {
     this.classList={contains:k=>set.has(k),remove:k=>set.delete(k),add:k=>set.add(k),
       toggle:(k,b)=>b?set.add(k):set.delete(k)};
   }
-  addEventListener(k,f){this.events[k]=f}
+  addEventListener(k,f){
+    // A real document keeps all listeners (session lock and password hiding).
+    const prev=this.events[k];
+    this.events[k]=prev?(...args)=>{prev(...args);return f(...args)}:f;
+  }
   get valueAsNumber(){return Number(this.value)}
   querySelectorAll(selector){
     if(selector!=='input')return [];
@@ -87,6 +91,8 @@ export async function boot({role='editor',session=true,hash='',storage=new Map()
     supabase:{createClient:()=>client}},{codeGeneration:{strings:false,wasm:false}});
   ctx.window=ctx;
   for(const script of scripts)script.runInContext(ctx);
+  // Flush auth microtasks before starting the timer for the scheduled initialization.
+  await new Promise(resolve=>setImmediate(resolve));
   await wait();
   return {db,doc,el,storage,dispatch:(k,e={})=>windowEvents.get(k)?.forEach(fn=>fn(e)),
     run:q=>vm.runInContext(q,ctx,{timeout:5000})};

@@ -7,18 +7,22 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../supabase/functions/kitchen-v09-access/index.ts',import.meta.url),'utf8');
 const js=stripTypeScriptTypes(source.replace(/^import .+;\n/,'')
   .replace(/await import\("npm:nodemailer@[^"]+"\)/,'({default:mockMailer})'));
+const origin='https://fixture.invalid';
+const tokenId='00000000-0000-4000-8000-000000000010';
 const requestId='00000000-0000-4000-8000-000000000001';
 const messageId='00000000-0000-4000-8000-000000000002';
-function fixture({allowed=true,lookup=200,env={},smtpError=false,duplicate=false,noTracking=false}={}){
+function fixture({allowed=true,lookup=200,env={},smtpError=false,duplicate=false,noTracking=false,rpcError=null}={}){
   const calls=[],http=[],mail=[];
-  const settings={KITCHEN_NOTIFY_RESEND_KEY:'fake-key',KITCHEN_NOTIFY_TO:'first@example.invalid',
+  const settings={KITCHEN_V09_REDIRECT_URL:origin+'/inventory-v09.html',KITCHEN_NOTIFY_RESEND_KEY:'fake-key',KITCHEN_NOTIFY_TO:'first@example.invalid',
     KITCHEN_NOTIFY_FROM:'noreply@example.invalid',...env};
   let handler;
   const server={
     auth:{getUser:async()=>({data:{user:{id:'fixture'}}})},
     async rpc(fn,args){
       calls.push({fn,args});
-      if(fn==='kitchen_v09_submit')return {data:duplicate?null:requestId};
+      if(rpcError)return {error:{code:rpcError}};
+      if(fn==='kitchen_v0918_ticket')return {data:tokenId};
+      if(fn==='kitchen_v0918_request')return {data:duplicate?null:requestId};
       if(fn==='kitchen_v09_email_status'){
         if(noTracking)throw Error('tracking offline');
         return {error:null};
@@ -40,16 +44,16 @@ function fixture({allowed=true,lookup=200,env={},smtpError=false,duplicate=false
     fetch:async(url,options)=>{
       const method=options.method||'GET';http.push({method,url});
       return Response.json({id:messageId,last_event:'delivered'},{status:method==='GET'?lookup:200});
-    },Response,TextDecoder,AbortSignal
+    },Response,TextDecoder,AbortSignal,URL
   });
   vm.runInContext(js,context);
-  return {calls,http,mail,run:(body,token='fixture')=>handler(new Request('https://example.invalid/',{
-    method:'POST',headers:token?{Authorization:'Bearer '+token}:{},body:JSON.stringify(body)
+  return {calls,http,mail,run:(body,token='fixture',site=origin)=>handler(new Request('https://example.invalid/',{
+    method:'POST',headers:{origin:site,...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)
   }))};
 }
 test('acceptance records provider ID and only an explicit status lookup records delivery',async()=>{
   const {calls,http,run}=fixture();
-  assert.equal((await run({action:'request',name:'Fixture',email:'test@example.invalid'})).status,200);
+  assert.equal((await run({action:'request',ticket:tokenId,website:'',name:'Fixture',email:'test@example.invalid'})).status,200);
   assert.equal(calls.at(-1).args.p_event,'sent');assert.equal(calls.at(-1).args.p_provider_id,messageId);
   assert.equal((await run({action:'delivery',id:requestId})).status,200);
   assert.equal(calls.at(-1).args.p_event,'delivered');
@@ -72,7 +76,7 @@ test('old requests without a matching tracked ID cannot trigger email or lookup'
   assert.equal(http.length,0);
 });
 const gmailEnv={KITCHEN_NOTIFY_GMAIL:'cabinet1@gmail.com',KITCHEN_NOTIFY_GMAIL_APP_PASSWORD:'abcd efgh ijkl mnop'};
-const request={action:'request',email:'employee@example.invalid',name:'Guest',to:'other@example.invalid'};
+const request={action:'request',ticket:tokenId,website:'',email:'employee@example.invalid',name:'Guest',to:'other@example.invalid'};
 test('new requests notify only the configured Gmail account and never include employee information',async()=>{
   const f=fixture({env:gmailEnv});
   assert.equal((await f.run(request,null)).status,200);
@@ -82,7 +86,7 @@ test('new requests notify only the configured Gmail account and never include em
   assert.equal(config.auth.user,gmailEnv.KITCHEN_NOTIFY_GMAIL);assert.equal(config.auth.pass.length,16);
   assert.equal(message.to,gmailEnv.KITCHEN_NOTIFY_GMAIL);assert.equal(message.from.address,message.to);
   assert.doesNotMatch(JSON.stringify(message),/Guest|employee|other@|abcd/);
-  assert.deepEqual(f.calls.map(c=>c.fn),['kitchen_v09_submit','kitchen_v09_email_status']);
+  assert.deepEqual(f.calls.map(c=>c.fn),['kitchen_v0918_request','kitchen_v09_email_status']);
   assert.equal(f.calls.at(-1).args.p_status,'sent');
 });
 test('duplicates never send again, and the public response is identical on provider or recording failure',async()=>{
@@ -132,4 +136,38 @@ test('failed SMTP diagnostics report no credentials or raw provider error',async
   const res=await f.run({action:'notification_test',expected});
   assert.equal(res.status,502);const err=await res.text();
   assert.match(err,/contraseña de aplicación/);assert.doesNotMatch(err,/sensitive|abcd|cabinet1/);
+});
+
+test('ticket only for the application origin and no contact data on issuance',async()=>{
+  const f=fixture();
+  for(const action of [{action:'ticket'},request]){
+    assert.equal((await f.run(action,null,'https://unrelated.invalid')).status,403);
+  }
+  assert.equal(f.calls.length,0);
+  const res=await f.run({action:'ticket'},null);
+  assert.equal(res.headers.get('access-control-allow-origin'),origin);
+  assert.equal(res.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await res.json(),{ticket:tokenId});
+  assert.equal(f.calls.length,1);assert.equal(f.calls[0].fn,'kitchen_v0918_ticket');
+  assert.equal(f.calls[0].args,undefined);
+  assert.equal(f.http.length+f.mail.length,0);
+});
+test('missing verification, decoy or malformed details cannot reach the notification provider',async()=>{
+  const f=fixture();
+  for(const [patch,status] of [[{ticket:undefined},409],[{ticket:'old'},409],[{website:'spam'},200],
+    [{name:'X'},400],[{name:'a\rb'},400],[{email:'bad'},400],[{email:'u@example.invalid\n'},400]]){
+    assert.equal((await f.run({...request,...patch},null)).status,status);
+  }
+  assert.equal(f.calls.length+f.mail.length+f.http.length,0);
+});
+test('a used ticket, quota limit or server fault stops dispatch',async()=>{
+  for(const [code,status] of [['KC918',409],['54000',429],['22023',400],['unexpected',503]]){
+    const f=fixture({rpcError:code});
+    const res=await f.run(request,null);
+    assert.equal(res.status,status);
+    assert.equal(f.calls[0].args.p_ticket,tokenId);assert.equal(f.calls.length,1);
+    assert.equal(f.http.length+f.mail.length,0);
+    assert.equal((await res.text()).includes(code),false);
+    if(code==='54000')assert.equal((await f.run({action:'ticket'},null)).status,429);
+  }
 });

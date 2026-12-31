@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#113c32">
-<title>Kitchen Stock Control — TEST v0.9.16</title>
+<title>Kitchen Stock Control — TEST v0.9.18</title>
 <style>
 :root{--bg:#f3f5f2;--panel:#fff;--ink:#1c2922;--muted:#748078;--line:#e3e9e3;--green:#236b4b;--green2:#e6f2eb;--amber:#a86b16;--amberbg:#fff3dc;--red:#b33b3b;--redbg:#fdeaea;--shadow:0 8px 28px #17221d0b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -529,6 +529,14 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 #stockItems .stockEntry input.bad{background:#fff0eb;color:var(--red)}
 #stockItems .stockResult .badQty{font-size:13px;color:var(--red);font-weight:650}
 #fixQuantity{font-size:14px}
+.password-wrap{position:relative;display:block}
+.password-wrap input{padding-inline-end:54px}
+.password-toggle{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--green);cursor:pointer;padding:0}
+.password-toggle:hover{background:#e6f2eb}
+.password-toggle:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.password-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.password-toggle .password-slash{display:none}
+.password-toggle[aria-pressed="true"] .password-slash{display:block}
 </style>
 </head>
 <body class="auth-locked">
@@ -544,13 +552,18 @@ footer{font-size:12px;margin-top:24px;color:#607168}
  <path d="M21 21c.3-8.4 4.2-12.3 13.1-13.6C33.4 16 29 20.7 21 21Z" fill="#206247"/>
  <path d="M19.3 21c-6.2-.2-9.2-3.8-10-10 6 .6 10.3 3.5 10 10Z" fill="#327950"/>
  <path d="m21 21 7-6.7" stroke="#f6d16e" stroke-width="1.5" stroke-linecap="round"/>
-</svg><span class="testFlag">TEST · v0.9.16</span></div>
+</svg><span class="testFlag">TEST · v0.9.18</span></div>
     <h1>Kitchen Stock Control</h1>
     <p class="auth-sub">Inventario compartido de cocina</p>
     <div class="testNote">Entorno de pruebas. Usá solo datos de prueba.</div>
     <form id="loginForm">
       <label class="auth-field">Correo electrónico<input id="loginEmail" type="email" autocomplete="username" placeholder="tu correo" required></label>
-      <label class="auth-field">Contraseña<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></label>
+      <div class="auth-field"><label for="loginPassword">Contraseña</label><div class="password-wrap">
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+        <button id="toggleLoginPassword" type="button" class="password-toggle" aria-controls="loginPassword" aria-label="Mostrar contraseña" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/><path class="password-slash" d="m4 4 16 16"/></svg>
+        </button>
+      </div></div>
       <button class="auth-submit" id="loginButton" type="submit">Iniciar sesión</button>
     </form>
     <div class="auth-error" id="authError" role="alert"></div>
@@ -558,7 +571,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
     <div id="retryPanel" hidden><button class="auth-submit" id="retryLoad" type="button">Reintentar carga</button>
     <button class="auth-link" id="exitRetry" type="button">Usar otra cuenta</button></div>
     <div class="auth-login-section" id="authLoginActions" style="text-align:center"><button type="button" id="forgotPassword" class="auth-link">¿Olvidaste tu contraseña?</button><br><button type="button" id="requestAccess" class="auth-link">Solicitar acceso</button></div>
-    <div id="accessRequestSection" hidden><p class="auth-help">Solicita acceso con tu nombre y correo. El administrador debe aprobar la solicitud antes de que puedas entrar.</p><form id="accessRequestForm"><label class="auth-field">Nombre y apellido<input id="accessName" autocomplete="name" maxlength="120" minlength="2" required></label><label class="auth-field">Correo electrónico<input id="accessEmail" type="email" autocomplete="email" maxlength="254" required></label><button id="sendAccessRequest" type="submit" class="auth-submit">Enviar solicitud</button></form><button type="button" id="backFromAccess" class="auth-link">Volver al inicio de sesión</button></div>
+    <div id="accessRequestSection" hidden><p class="auth-help">Solicita acceso con tu nombre y correo. El administrador debe aprobar la solicitud antes de que puedas entrar.</p><form id="accessRequestForm"><label class="auth-field">Nombre y apellido<input id="accessName" autocomplete="name" maxlength="120" minlength="2" required></label><label class="auth-field">Correo electrónico<input id="accessEmail" type="email" autocomplete="email" maxlength="254" required></label><div hidden inert aria-hidden="true"><label>Dejar vacío<input type="text" id="accessWebsite" name="website" tabindex="-1" autocomplete="off"></label></div><button id="sendAccessRequest" type="submit" class="auth-submit">Enviar solicitud</button></form><button type="button" id="backFromAccess" class="auth-link">Volver al inicio de sesión</button></div>
     <div class="auth-recovery-request" id="authRecoveryRequest" hidden>
       <p class="auth-help">Enviaremos un enlace para crear una contraseña nueva. Revisa también Spam.</p>
       <form id="recoveryEmailForm">
@@ -570,8 +583,18 @@ footer{font-size:12px;margin-top:24px;color:#607168}
     <div class="auth-password-section" id="authNewPassword" hidden>
       <p class="auth-help" id="passwordSetupHelp">Introduce una contraseña nueva para tu cuenta de pruebas.</p>
       <form id="newPasswordForm">
-        <label class="auth-field">Contraseña nueva<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
-        <label class="auth-field">Repetir contraseña<input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+        <div class="auth-field"><label for="newPassword">Contraseña nueva</label><div class="password-wrap">
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button id="toggleNewPassword" type="button" class="password-toggle" aria-controls="newPassword" aria-label="Mostrar contraseña nueva" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/><path class="password-slash" d="m4 4 16 16"/></svg>
+          </button>
+        </div></div>
+        <div class="auth-field"><label for="confirmNewPassword">Repetir contraseña</label><div class="password-wrap">
+          <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button id="toggleConfirmNewPassword" type="button" class="password-toggle" aria-controls="confirmNewPassword" aria-label="Mostrar confirmación de contraseña" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/><path class="password-slash" d="m4 4 16 16"/></svg>
+          </button>
+        </div></div>
         <button type="submit" class="auth-submit" id="saveNewPasswordButton">Guardar contraseña nueva</button>
       </form>
     </div>
@@ -735,7 +758,7 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="panel" style="margin-top:14px"><h3>Compartir por WhatsApp</h3><p class="note">Opcional: número con código de país (ej. 5492610000000). Si lo dejas vacío, WhatsApp te deja elegir el contacto.</p><div class="toolbar"><input id="waNum" inputmode="tel" placeholder="Número de WhatsApp"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Importante para esta versión</h3><p class="note">Esta versión integra el núcleo de inventario multiusuario. La verificación manual, los avisos compartidos y el envío de informes quedan pendientes de integración y prueba.</p></div>
 </section>
-<footer>Kitchen Stock Control · TEST v0.9.16 · Solo datos de pruebas</footer>
+<footer>Kitchen Stock Control · TEST v0.9.18 · Solo datos de pruebas</footer>
 </main>
 <button class="fab" id="micFab" aria-label="Comandos de voz">🎙️</button>
 <div class="vp" id="vp"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ Comandos de voz</b><button class="btn secondary small" id="vClose">✕</button></div>
@@ -747,34 +770,11 @@ footer{font-size:12px;margin-top:24px;color:#607168}
 <div class="toasts" id="toasts"></div><div class="modal" id="modal"></div>
 <script>
 const KEY='kitchen_stock_test_v09_preferences';
-const DEFCATS=['Salsas / Mayonesas / Dressings','Frutas y verduras','Carnes','Pescados y mariscos','Congelados','Secos y despensa','Panadería','Mise en place / Preparaciones','Snacks','Postres y helados','Otros'];
-const cats=[...DEFCATS];
-const sauceNames=['Caesar dressing','Lemon dressing','Italian dressing','Paprika mayo','Lemon mayo','Truffle mayo','Sriracha','Habanero','Sambal','Wasabi mayo','Ink mayo','Chipotle'];
-const EXTRA=[
-{name:'Paprika roja',cat:'Frutas y verduras',type:'quantity',unit:'kg',min:1,note:'Verdura',initial:4},
-{name:'Paprika verde',cat:'Frutas y verduras',type:'quantity',unit:'kg',min:1,note:'Verdura',initial:2.5},
-{name:'Paprika amarilla',cat:'Frutas y verduras',type:'quantity',unit:'kg',min:1,note:'Verdura',initial:1},
-{name:'Mayonesa base',cat:'Salsas / Mayonesas / Dressings',type:'quantity',unit:'baldes',min:1,packQty:5,packUnit:'L',note:'Baldes cerrados',initial:3},
-{name:'Harina',cat:'Secos y despensa',type:'quantity',unit:'bolsas',min:2,packQty:25,packUnit:'kg',note:'Bolsas de despensa',initial:6}
-];
-const starters=[
-...sauceNames.map((name,i)=>({name,cat:cats[0],type:'percent',unit:'%',min:20,note:'Mayonesa / dressing casero o salsa',initial:[100,100,100,0,60,50,10,0,10,100,80,null][i]})),
-...['Chicken','White fish','Smoked salmon','Pork','Bavette','Tuna','Shrimp','Potatoes','Avocado','Tomatoes','Broccoli','Limes','Lemons','Onions','Bread','Parmesan','Butter','Cream','Ice cream'].map((name,i)=>({name,cat:i<7?cats[2]:i<14?cats[1]:i===18?'Postres y helados':name==='Bread'?'Panadería':cats[5],type:'quantity',unit:'kg',min:2,note:''})),
-...EXTRA
-];
+// Only an authorized cloud response populates the catalog.
+const cats=[];
 let data;
-function fresh(){return {v:3,products:starters.map((p,i)=>({id:'p'+i,...p})),snapshots:[],settings:{},cats:[...DEFCATS],inbox:[],recipes:[],photos:[],checks:{}}}
-function migrate(d){
-d.settings=d.settings||{};d.inbox=d.inbox||[];d.recipes=d.recipes||[];d.checks=d.checks||{};d.cats=Array.isArray(d.cats)&&d.cats.length?d.cats:[...DEFCATS];
-if(!d.v||d.v<3){
-if(!d.cats.includes('Panadería')){const k=d.cats.indexOf('Secos y despensa');d.cats.splice(k>=0?k+1:d.cats.length,0,'Panadería')}
-d.products.forEach(p=>{if(p.name==='Bread'&&p.cat==='Secos y despensa')p.cat='Panadería'});
-EXTRA.forEach((x,i)=>{if(!d.products.some(p=>String(p.name).toLowerCase()===x.name.toLowerCase()))d.products.push({id:'p'+Date.now()+i,...x})});
-d.v=3}
-d.products.forEach(p=>{if(!d.cats.includes(p.cat))d.cats.push(p.cat);if(!p.controlEvery)p.controlEvery=7});
-return d}
 function load(){return {v:3,products:[],snapshots:[],settings:{},cats:[],inbox:[],recipes:[],photos:[],checks:{}}}
-data=load();cats.splice(0,cats.length,...data.cats);
+data=load();
 const $=id=>document.getElementById(id);
 // Date inputs require a local YYYY-MM-DD even with different browser locales.
 function today(d=new Date()){
@@ -2384,7 +2384,7 @@ $('buyContent').onclick=e=>{
   buyForm(buy,key);
 };
 
-/* ===== v0.9.16 TEST · Tablas independientes · inventario compartido ===== */
+/* ===== v0.9.18 TEST · Tablas independientes · inventario compartido ===== */
 let cloudClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudLoading=false,cloudChannel=null,cloudEpoch=0,cloudAllProducts=[],cloudInitFor='';
 let stockDrafts=Object.create(null),draftMeta=Object.create(null),cloudPending=null,countLocked=false;
 // Index immutable count IDs by inventory day and product. Null is an observed
@@ -3379,6 +3379,25 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   const SUPABASE_ANON_KEY='sb_publishable_7gdNGf81HId8i5MgREjtXQ_ZN2dkK_m';
   const $auth=id=>document.getElementById(id);
   const form=$auth('loginForm'),button=$auth('loginButton'),errorBox=$auth('authError'),notice=$auth('authNotice');
+  function bindPasswordVisibility(inputId,toggleId,label){
+    const input=$auth(inputId),toggle=$auth(toggleId);
+    function reveal(visible){
+      input.type=visible?'text':'password';
+      toggle.setAttribute('aria-pressed',String(visible));
+      toggle.setAttribute('aria-label',(visible?'Ocultar ':'Mostrar ')+label);
+    }
+    function setBusy(busy){if(busy)reveal(false);toggle.disabled=busy}
+    reveal(false);
+    toggle.addEventListener('click',()=>{if(!toggle.disabled)reveal(input.type!=='text')});
+    return {hide:()=>reveal(false),setBusy};
+  }
+  const loginVisibility=bindPasswordVisibility('loginPassword','toggleLoginPassword','contraseña');
+  const newVisibility=bindPasswordVisibility('newPassword','toggleNewPassword','contraseña nueva');
+  const confirmVisibility=bindPasswordVisibility('confirmNewPassword','toggleConfirmNewPassword','confirmación de contraseña');
+  function hidePasswords(){loginVisibility.hide();newVisibility.hide();confirmVisibility.hide()}
+  function busyNewPassword(busy){newVisibility.setBusy(busy);confirmVisibility.setBusy(busy)}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePasswords()});
+  window.addEventListener('pagehide',hidePasswords);
   let client=null,authGeneration=0;
   // Capture the invite/recovery type before Supabase consumes the URL fragment.
   const authHash=new URLSearchParams(window.location.hash.replace(/^#/,'')),authQuery=new URLSearchParams(window.location.search);
@@ -3391,7 +3410,10 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
   function showError(message){errorBox.textContent=message;errorBox.style.display='block';notice.style.display='none'}
   function showNotice(message){notice.textContent=message;notice.style.display='block';errorBox.style.display='none'}
   function clearMessages(){notice.style.display='none';errorBox.style.display='none'}
+  let accessEpoch=0;
   function displayMode(mode){
+    hidePasswords();
+    ++accessEpoch;
     $auth('retryLogout').hidden=true;
     $auth('retryPanel').hidden=mode!=='retry';form.hidden=mode!=='login';
     $auth('authLoginActions').hidden=mode!=='login';
@@ -3429,6 +3451,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     window.resetKitchenCloudSession();displayMode('login');busyLogin(false);
   });
   function busyLogin(busy){
+    loginVisibility.setBusy(busy);
     button.disabled=busy;button.textContent=busy?'Comprobando…':'Iniciar sesión';
     $auth('forgotPassword').disabled=$auth('requestAccess').disabled=busy;
     $auth('retryLogout').disabled=busy;
@@ -3506,9 +3529,65 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
       if(!data.session)showError('La sesión venció. Inicia sesión nuevamente.');
     }catch{window.kitchenAuthMessage('No se pudo verificar la sesión. Revisa tu conexión.')}
   };
-  $auth('requestAccess').onclick=()=>{$auth('accessEmail').value=$auth('loginEmail').value.trim();displayMode('access')};
-  $auth('backFromAccess').onclick=()=>displayMode('login');
-  $auth('accessRequestForm').onsubmit=async event=>{event.preventDefault();clearMessages();const btn=$auth('sendAccessRequest');btn.disabled=true;btn.textContent='Enviando…';try{const res=await client.functions.invoke('kitchen-v09-access',{body:{action:'request',name:$auth('accessName').value.trim(),email:$auth('accessEmail').value.trim()}});if(res.error){let message='No se pudo enviar la solicitud. Inténtalo más tarde.';try{const body=await res.error.context?.json();message=body?.error||message}catch{}throw Error(message)}$auth('accessRequestForm').reset();displayMode('login');showNotice('Si la solicitud es nueva, el administrador podrá revisarla. Si ya la enviaste, consulta su estado con el administrador.');}catch(e){showError(e.message)}finally{btn.disabled=false;btn.textContent='Enviar solicitud'}};
+  // The private one-use ticket lives only in this view. Never cache it with a draft.
+  const accessForm=$auth('accessRequestForm'),sendRequest=$auth('sendAccessRequest');
+  const requestError='No se pudo enviar la solicitud. Revisá la conexión y volvé a intentarlo.';
+  let accessTicket=null;
+  async function accessCall(body){
+    const res=await client.functions.invoke('kitchen-v09-access',{body});
+    if(res.error){
+      const status=res.error.context?.status;
+      if(status===429)throw Error('Hay muchas solicitudes. Esperá unos minutos antes de volver a intentar.');
+      if(status===409)throw Error('La verificación venció. Volvé a pulsar «Enviar solicitud».');
+      if(status===400)throw Error('Revisá tu nombre y correo electrónico.');
+      throw Error(requestError);
+    }
+    return res.data;
+  }
+  async function prepareAccess(){
+    try{
+      const info=await accessCall({action:'ticket'});
+      if(typeof info?.ticket!=='string'||!info.ticket)return {error:requestError};
+      return {id:info.ticket,received:Date.now()};
+    }catch(e){return {error:e.message||requestError}}
+  }
+  $auth('requestAccess').onclick=()=>{
+    $auth('accessEmail').value=$auth('loginEmail').value.trim();
+    displayMode('access');
+    sendRequest.disabled=false;sendRequest.textContent='Enviar solicitud';
+    accessTicket=prepareAccess();
+  };
+  $auth('backFromAccess').onclick=()=>{accessTicket=null;accessForm.reset();displayMode('login')};
+  accessForm.onsubmit=async event=>{
+    event.preventDefault();
+    if(sendRequest.disabled||$auth('accessRequestSection').hidden)return;
+    const name=$auth('accessName').value.trim(),email=$auth('accessEmail').value.trim();
+    if(name.length<2||!email){showError('Revisá tu nombre y correo electrónico.');return}
+    const epoch=accessEpoch;
+    clearMessages();sendRequest.disabled=true;sendRequest.textContent='Verificando…';
+    try{
+      let token=await (accessTicket||prepareAccess());
+      if(epoch!==accessEpoch)return;
+      accessTicket=null;
+      if(token.error)throw Error(token.error);
+      if(Date.now()-token.received>14*60000)token=await prepareAccess();
+      if(epoch!==accessEpoch)return;
+      if(token.error)throw Error(token.error);
+      const remaining=2100-(Date.now()-token.received);
+      if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+      if(epoch!==accessEpoch)return;
+      sendRequest.textContent='Enviando…';
+      const result=await accessCall({action:'request',ticket:token.id,name,email,website:$auth('accessWebsite').value});
+      if(epoch!==accessEpoch)return;
+      if(result?.ok!==true)throw Error(requestError);
+      accessForm.reset();displayMode('login');
+      showNotice('Si la solicitud es nueva, el administrador podrá revisarla. Si ya la enviaste, consultá su estado con el administrador.');
+    }catch(e){
+      if(epoch===accessEpoch)showError(e.message||requestError);
+    }finally{
+      if(epoch===accessEpoch){sendRequest.disabled=false;sendRequest.textContent='Enviar solicitud'}
+    }
+  };
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(button.disabled||authenticating||signingOut)return;
@@ -3546,10 +3625,13 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
     }finally{send.disabled=false;send.textContent='Enviar enlace de recuperación'}
   });
   $auth('newPasswordForm').addEventListener('submit',async event=>{
-    event.preventDefault();clearMessages();
+    event.preventDefault();
+    const save=$auth('saveNewPasswordButton');
+    if(save.disabled)return;
+    clearMessages();hidePasswords();
     const password=$auth('newPassword').value;
     if(password!==$auth('confirmNewPassword').value){showError('Las contraseñas no coinciden.');return}
-    const save=$auth('saveNewPasswordButton');save.disabled=true;save.textContent='Guardando…';
+    save.disabled=true;busyNewPassword(true);save.textContent='Guardando…';
     try{
       const {error}=await client.auth.updateUser({password});
       if(error)throw error;
@@ -3566,7 +3648,7 @@ $('dashDate').value=today();$('stockDate').value=today();setupSelects();renderDa
       showNotice(invited?'Cuenta activada. Ya puedes iniciar sesión con tu nueva contraseña.':
         'Contraseña actualizada. Ahora inicia sesión con tu contraseña nueva.');
     }catch(error){showError('No se pudo actualizar la contraseña: '+error.message)}
-    finally{save.disabled=false;save.textContent='Guardar contraseña nueva'}
+    finally{save.disabled=false;busyNewPassword(false);save.textContent='Guardar contraseña nueva'}
   });
   async function signOutHere(retry){
     if(signingOut||authenticating||((hasDraft()||cloudPending)&&!confirm('Hay conteos sin confirmar. ¿Cerrar sesión y descartar todos los borradores de esta pestaña?')))return;

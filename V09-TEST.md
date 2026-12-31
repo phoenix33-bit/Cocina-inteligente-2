@@ -1,3 +1,34 @@
+# Kitchen Stock Control · v0.9.18 Test
+
+31/12/2026 · Rama `version-0.9-test` · Supabase Test · Vercel Preview
+
+[Abrir la aplicación de pruebas](https://cocina-inteligente-2-test-git-version-09-test-phoenix33.vercel.app/inventory-v09.html?v=0918)
+
+La versión de pruebas conserva el acceso con aprobación del administrador y los tres controles para ver la contraseña de la v0.9.17. La página empieza con el inventario vacío hasta que se valida la sesión y se lee el catálogo autorizado. La compilación publica solo la página de esta versión. Las páginas anteriores permanecen en el repositorio y en el historial de Git.
+
+## Permisos y solicitudes
+
+- Los editores aprobados pueden consultar verificaciones y avisos. Solo los administradores aprobados pueden insertar o modificar filas directamente en esas tablas. El registro de conteos conserva su función, la comprobación de conflictos y el historial.
+- El formulario pide una verificación de un solo uso. El servidor espera al menos dos segundos antes de aceptarla y la descarta a los 15 minutos. Un campo oculto filtra envíos automáticos simples. Si se vuelve al inicio durante la espera, se cancela el envío pendiente.
+- Los límites son compartidos. Se admiten hasta 30 verificaciones nuevas por minuto y 120 por cada 15 minutos. Se procesan hasta cuatro envíos por minuto, incluidos los duplicados. Se conservan los topes de 10 solicitudes nuevas por hora y 40 por día. En una ráfaga también puede tener que esperar un usuario legítimo. Un bot capaz de completar el flujo puede solicitar una verificación.
+- La tabla privada guarda solo un identificador aleatorio y las horas de emisión y uso. Se limpia al emitir otra verificación. Solo el servidor tiene acceso. El origen se toma de la dirección de invitaciones del servidor. Las pruebas del formulario deben usar el enlace estable de arriba.
+- Los límites del formulario son independientes del inicio de sesión y de la recuperación. El control de contraseñas filtradas de Supabase sigue desactivado. La aprobación del administrador continúa siendo obligatoria.
+
+## Comprobaciones en Test
+
+Con Node 22.13 o posterior, en una copia limpia de la rama
+
+```sh
+node build-test.mjs
+TZ=America/Curacao node --test --test-concurrency=1 tests/v09*-*.mjs
+```
+
+La migración de Test quedó registrada en `supabase/migrations/20261231053634_kitchen_v0918_access_test.sql`. El archivo `tests/v0918-test.sql` se ejecuta entero en Supabase Test, incluido el `rollback`. Requiere perfiles de prueba con distintos estados. Usa datos temporales y no envía correos.
+
+La función `kitchen-v09-access` y el formulario deben actualizarse juntos. No se debe copiar esta configuración de Test a producción. Una futura adaptación a producción debe preservar el dominio de Netlify, las credenciales del servidor, las reglas de copias y el almacenamiento de borradores propios de ese entorno.
+
+---
+
 # Kitchen Stock Control — v0.9.16 Test
 
 Updated 2026-12-24. Development branch `version-0.9-test`. Keep production and v0.8 unchanged.

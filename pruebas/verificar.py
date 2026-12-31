@@ -71,7 +71,14 @@ class Web(unittest.TestCase):
             self.assertIn("redirectTo:window.location.origin+'" + PAGE + "'", html)
             self.assertNotIn("@@KSC_", html)
             self.assertIn(PUBLIC, html)
-            self.assertIn("PROD v0.9.17", html)
+            self.assertIn("PROD v0.9.18", html)
+            self.assertIn("const SUPABASE_URL='https://kbahtxxidtyyrtuduokw.supabase.co'", html)
+            self.assertIn("kitchen-v09-prod-draft:", html)
+            self.assertIn("environment:'PROD'", html)
+            self.assertIn("KSC-PROD-1", html)
+            self.assertNotRegex(html, r"TEST|sb_secret_|service_role|\b(?:starters|DEFCATS|EXTRA|sauceNames)\b|\binitial\s*:\s*\d")
+            self.assertIn("action:'ticket'", html)
+            self.assertIn("ticket:token.id", html)
             return html
 
     def test_comparacion(self):

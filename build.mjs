@@ -36,7 +36,10 @@ if (!/^sb_publishable_[A-Za-z0-9_-]{16,160}$/.test(key)) {
 }
 
 const template = await readFile(new URL('./inventory-v09.html.in', import.meta.url), 'utf8');
-if (!template.includes("const SUPABASE_URL='https://kbahtxxidtyyrtuduokw.supabase.co'") ||
+if (!template.includes("PROD v0.9.18") ||
+    /\b(?:starters|DEFCATS|EXTRA|sauceNames)\b|\binitial\s*:\s*\d|function (?:migrate|fresh)\(/.test(template) ||
+    !template.includes("action:'ticket'") || !template.includes("ticket:token.id") ||
+    !template.includes("const SUPABASE_URL='https://kbahtxxidtyyrtuduokw.supabase.co'") ||
     !template.includes("window.location.origin!=='@@KSC_ORIGIN@@'") ||
     !template.includes("const SUPABASE_ANON_KEY='@@KSC_PUBLISHABLE_KEY@@'") ||
     !template.includes("redirectTo:window.location.origin+'/inventory-v09.html'") ||
@@ -50,4 +53,4 @@ if (app.includes('@@KSC_')) throw Error('La plantilla tiene valores pendientes.'
 const output = new URL('./public/', import.meta.url);
 await mkdir(output);
 await writeFile(new URL('inventory-v09.html', output), app, {flag:'wx'});
-console.log('Kitchen Stock Control v0.9.17 · ' + (isNetlify ? 'Netlify' : 'Vercel') + ' · public/inventory-v09.html');
+console.log('Kitchen Stock Control v0.9.18 · ' + (isNetlify ? 'Netlify' : 'Vercel') + ' · public/inventory-v09.html');
